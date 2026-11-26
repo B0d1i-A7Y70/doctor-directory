@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم الأدمن - دليل أطباء أسوان</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap');
+    body {
+      font-family: 'Tajawal', sans-serif;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Cairo', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased p-4 sm:p-6 min-h-screen">
+  <div class="max-w-2xl mx-auto space-y-5">
+    
+    <!-- Top Header Bar -->
+    <header class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd"></path></svg>
+          بوابة الرقابة والاعتماد الطبي • محافظة أسوان
+        </span>
+        <span class="text-xs text-slate-400 font-medium">محدّث تلقائياً</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 font-heading">لوحة إدارة ومراجعة الأطباء - أسوان</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">تدقيق الوثائق النقابية والتراخيص المهنية للعيادات الميدانية قبل النشر الفوري للأهالي.</p>
+    </header>
+
+    <!-- Metrics Counters Row -->
+    <div class="grid grid-cols-3 gap-3">
+      <div class="bg-white rounded-xl p-3.5 border border-rose-100 shadow-xs text-center">
+        <div class="w-8 h-8 mx-auto mb-1.5 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm">
+          ⏳
+        </div>
+        <div class="text-2xl font-black text-slate-900 font-heading" id="pendingCounter">3</div>
+        <div class="text-xs text-slate-500 font-semibold mt-0.5">طلبات معلقة</div>
+      </div>
+      
+      <div class="bg-white rounded-xl p-3.5 border border-emerald-100 shadow-xs text-center">
+        <div class="w-8 h-8 mx-auto mb-1.5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">
+          ✓
+        </div>
+        <div class="text-2xl font-black text-slate-900 font-heading" id="approvedCounter">128</div>
+        <div class="text-xs text-slate-500 font-semibold mt-0.5">أطباء معتمدون</div>
+      </div>
+      
+      <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs text-center">
+        <div class="w-8 h-8 mx-auto mb-1.5 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center font-bold text-sm">
+          ✕
+        </div>
+        <div class="text-2xl font-black text-slate-900 font-heading">6</div>
+        <div class="text-xs text-slate-500 font-semibold mt-0.5">غير نشطين</div>
+      </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none text-xs font-bold">
+      <button class="tab-btn px-4 py-2 rounded-full bg-teal-700 text-white shadow-xs transition" onclick="filterTab('pending', this)">
+        بانتظار التدقيق (<span id="tabCount">3</span>)
+      </button>
+      <button class="tab-btn px-4 py-2 rounded-full bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition" onclick="filterTab('approved', this)">
+        المعتمدين
+      </button>
+      <button class="tab-btn px-4 py-2 rounded-full bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition" onclick="filterTab('rejected', this)">
+        المرفوضين
+      </button>
+      <button class="tab-btn px-4 py-2 rounded-full bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition" onclick="filterTab('all', this)">
+        الكل (137)
+      </button>
+    </div>
+
+    <!-- Doctor Requests List -->
+    <div class="space-y-4" id="requestsContainer">
+
+      <!-- Doctor Card 1 -->
+      <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4 doctor-card" id="card-1">
+        <div class="flex items-start gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-2xl shrink-0">
+            👨‍⚕️
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900 font-heading">د. كريم الأدفوي</h3>
+              <span class="text-[11px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">منذ ساعتين</span>
+            </div>
+            <p class="text-xs font-bold text-teal-700 mt-0.5">باطنة وجهاز هضمي ومناظير</p>
+            <p class="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              📍 عيادة النيل التخصصية (كورنيش أسوان)
+            </p>
+          </div>
+        </div>
+
+        <button onclick="openSyndicateModal('د. كريم الأدفوي', '84920 / نقابة أطباء مصر', 'باطنة وجهاز هضمي')" class="w-full py-2.5 px-3 bg-teal-50/70 hover:bg-teal-100/70 text-teal-800 border border-teal-200/80 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
+          <span>🪪</span>
+          <span>عرض صورة كارنيه النقابة / ترخيص العيادة</span>
+        </button>
+
+        <div class="bg-slate-50 rounded-xl p-3 flex justify-between text-xs text-slate-600 border border-slate-100">
+          <div>
+            <div class="text-[10px] text-slate-400">مواعيد الكشف</div>
+            <div class="font-bold text-slate-800 mt-0.5">يومياً 5م - 10م</div>
+          </div>
+          <div class="w-px bg-slate-200"></div>
+          <div>
+            <div class="text-[10px] text-slate-400">هاتف العيادة</div>
+            <div class="font-bold text-slate-800 mt-0.5 dir-ltr">097-2345678</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1 action-buttons">
+          <button onclick="approveDoctor('card-1', 'د. كريم الأدفوي')" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <span>✓</span> موافقة واعتماد
+          </button>
+          <button onclick="rejectDoctor('card-1', 'د. كريم الأدفوي')" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <span>✕</span> رفض الطلب
+          </button>
+        </div>
+      </article>
+
+      <!-- Doctor Card 2 -->
+      <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4 doctor-card" id="card-2">
+        <div class="flex items-start gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-2xl shrink-0">
+            👩‍⚕️
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900 font-heading">د. مريم يوسف</h3>
+              <span class="text-[11px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">اليوم</span>
+            </div>
+            <p class="text-xs font-bold text-teal-700 mt-0.5">استشاري طب وجراحة العيون</p>
+            <p class="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              📍 مركز أسوان للعيون (ميدان المحطة)
+            </p>
+          </div>
+        </div>
+
+        <button onclick="openSyndicateModal('د. مريم يوسف', '79214 / نقابة أطباء مصر', 'طب وجراحة العيون')" class="w-full py-2.5 px-3 bg-teal-50/70 hover:bg-teal-100/70 text-teal-800 border border-teal-200/80 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
+          <span>🪪</span>
+          <span>عرض صورة كارنيه النقابة / ترخيص العيادة</span>
+        </button>
+
+        <div class="bg-slate-50 rounded-xl p-3 flex justify-between text-xs text-slate-600 border border-slate-100">
+          <div>
+            <div class="text-[10px] text-slate-400">مواعيد الكشف</div>
+            <div class="font-bold text-slate-800 mt-0.5">السبت - الأربعاء 4م</div>
+          </div>
+          <div class="w-px bg-slate-200"></div>
+          <div>
+            <div class="text-[10px] text-slate-400">رقم الواتساب</div>
+            <div class="font-bold text-slate-800 mt-0.5 dir-ltr">01123498765</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1 action-buttons">
+          <button onclick="approveDoctor('card-2', 'د. مريم يوسف')" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <span>✓</span> موافقة واعتماد
+          </button>
+          <button onclick="rejectDoctor('card-2', 'د. مريم يوسف')" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <span>✕</span> رفض الطلب
+          </button>
+        </div>
+      </article>
+
+      <!-- Doctor Card 3 -->
+      <article class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4 doctor-card" id="card-3">
+        <div class="flex items-start gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-2xl shrink-0">
+            👨‍⚕️
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900 font-heading">د. ياسر منصور</h3>
+              <span class="text-[11px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">أمس</span>
+            </div>
+            <p class="text-xs font-bold text-teal-700 mt-0.5">أخصائي جراحة العظام والمفاصل</p>
+            <p class="text-xs text-slate-500 flex items-center gap-1 mt-1">
+              📍 عيادة السادات للعظام (شارع كسر الحجر)
+            </p>
+          </div>
+        </div>
+
+        <button onclick="openSyndicateModal('د. ياسر منصور', '68512 / نقابة أطباء مصر', 'جراحة العظام')" class="w-full py-2.5 px-3 bg-teal-50/70 hover:bg-teal-100/70 text-teal-800 border border-teal-200/80 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition">
+          <span>🪪</span>
+          <span>عرض صورة كارنيه النقابة / ترخيص العيادة</span>
+        </button>
+
+        <div class="bg-slate-50 rounded-xl p-3 flex justify-between text-xs text-slate-600 border border-slate-100">
+          <div>
+            <div class="text-[10px] text-slate-400">مواعيد الكشف</div>
+            <div class="font-bold text-slate-800 mt-0.5">الأحد - الخميس 6م</div>
+          </div>
+          <div class="w-px bg-slate-200"></div>
+          <div>
+            <div class="text-[10px] text-slate-400">هاتف الطوارئ</div>
+            <div class="font-bold text-slate-800 mt-0.5 dir-ltr">01098765432</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1 action-buttons">
+          <button onclick="approveDoctor('card-3', 'د. ياسر منصور')" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <span>✓</span> موافقة واعتماد
+          </button>
+          <button onclick="rejectDoctor('card-3', 'د. ياسر منصور')" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <span>✕</span> رفض الطلب
+          </button>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- Integrity Banner -->
+    <div class="bg-teal-900 text-white rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 shadow-sm">
+      <div class="w-10 h-10 rounded-xl bg-teal-800 flex items-center justify-center text-xl shrink-0">
+        🛡️
+      </div>
+      <div>
+        <h4 class="text-xs sm:text-sm font-bold font-heading">ميثاق دقة البيانات الصحية في أسوان</h4>
+        <p class="text-[11px] sm:text-xs text-teal-200 mt-0.5 leading-relaxed">
+          الاعتماد يضمن ظهور الطبيب فوراً للمواطنين في حالات الطوارئ والبحث المباشر دون وسطاء.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Syndicate Card Modal Preview -->
+  <div id="modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 border border-slate-200 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900 text-sm font-heading">وثيقة ترخيص ومزاولة المهنة</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 font-bold text-base">&times;</button>
+      </div>
+
+      <div class="bg-gradient-to-br from-slate-50 to-teal-50/40 rounded-xl p-4 border border-teal-100 text-center space-y-2">
+        <div class="text-3xl">🏛️</div>
+        <div class="font-bold text-slate-800 text-sm" id="modalDocName">د. كريم الأدفوي</div>
+        <div class="text-xs text-slate-600" id="modalDocSpec">باطنة وجهاز هضمي ومناظير</div>
+        <div class="inline-block bg-teal-100 text-teal-800 font-mono text-xs px-2.5 py-1 rounded-md font-bold mt-1" id="modalLicense">
+          84920 / نقابة أطباء مصر
+        </div>
+        <div class="text-[11px] text-emerald-600 font-semibold pt-1">
+          ✓ ترخيص نقابي سارٍ ومعتمد بأسوان
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500 leading-normal text-center">
+        تمت مضاهاة البيانات مع سجلات نقابة الأطباء الفرعية بأسوان والتأكد من ترخيص المنشأة الطبية.
+      </p>
+
+      <button onclick="closeModal()" class="w-full py-2.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition">
+        إغلاق المعاينة
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let pendingCount = 3;
+    let approvedCount = 128;
+
+    function openSyndicateModal(name, license, spec) {
+      document.getElementById('modalDocName').textContent = name;
+      document.getElementById('modalLicense').textContent = license;
+      document.getElementById('modalDocSpec').textContent = spec;
+      document.getElementById('modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.add('hidden');
+    }
+
+    function approveDoctor(cardId, name) {
+      const card = document.getElementById(cardId);
+      const actionDiv = card.querySelector('.action-buttons');
+      actionDiv.innerHTML = `
+        <div class="col-span-2 py-2 px-3 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold text-center flex items-center justify-center gap-1.5">
+          <span>✓</span> تمت الموافقة والاعتماد — يظهر الطبيب الآن في الدليل العام للمواطنين
+        </div>
+      `;
+      card.classList.remove('border-slate-200');
+      card.classList.add('border-emerald-200');
+      pendingCount--;
+      approvedCount++;
+      updateCounters();
+    }
+
+    function rejectDoctor(cardId, name) {
+      const card = document.getElementById(cardId);
+      const actionDiv = card.querySelector('.action-buttons');
+      actionDiv.innerHTML = `
+        <div class="col-span-2 py-2 px-3 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold text-center flex items-center justify-center gap-1.5">
+          <span>✕</span> تم رفض طلب التسجيل وإرسال إشعار للطبيب
+        </div>
+      `;
+      card.classList.remove('border-slate-200');
+      card.classList.add('border-rose-200');
+      pendingCount--;
+      updateCounters();
+    }
+
+    function updateCounters() {
+      document.getElementById('pendingCounter').textContent = pendingCount;
+      document.getElementById('approvedCounter').textContent = approvedCount;
+      document.getElementById('tabCount').textContent = pendingCount;
+    }
+
+    function filterTab(type, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = 'tab-btn px-4 py-2 rounded-full bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition';
+      });
+      btn.className = 'tab-btn px-4 py-2 rounded-full bg-teal-700 text-white shadow-xs transition';
+    }
+  </script>
+</body>
+</html>

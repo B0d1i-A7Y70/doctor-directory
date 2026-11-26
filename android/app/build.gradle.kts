@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.aastmt.doctordirectory.doctor_directory"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // ndkVersion not required for non-native apps
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

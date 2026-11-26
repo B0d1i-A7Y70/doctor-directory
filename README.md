@@ -82,7 +82,20 @@ flutter run -d chrome
 flutter run -d android
 ```
 
-### 3. فحص الكود واختبارات الوحدة (Tests & Analyze)
+### 3. تشغيل لوحة الإدارة السريعة (Admin Web Portal)
+يمكن فتح لوحة الإدارة المستقلة مباشرة في المتصفح أو عبر أي خادم ويب محلي:
+```bash
+python -m http.server 8085 --directory admin_portal
+```
+ثم فتح: `http://localhost:8085` للاطلاع على طلبات التدقيق، فحص صور وتراخيص النقابة، والاعتماد أو الرفض التفاعلي.
+
+### 4. بناء ملف التطبيق النهائي (Build Standalone Release APK)
+```bash
+flutter build apk --release
+```
+يتم توليد ملف الـ APK المستقل الجاهز للتثبيت على جميع هواتف أندرويد.
+
+### 5. فحص الكود واختبارات الوحدة (Tests & Analyze)
 ```bash
 flutter analyze
 flutter test
