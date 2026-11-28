@@ -8,7 +8,6 @@ import '../common/widgets/emergency_banner.dart';
 import '../search/search_results_screen.dart';
 import '../doctor/doctor_login_screen.dart';
 import '../doctor/doctor_dashboard_screen.dart';
-import '../admin/admin_dashboard_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -64,30 +63,36 @@ class _HomeScreenState extends State<HomeScreen> {
                 context,
                 MaterialPageRoute(builder: (context) => const DoctorDashboardScreen()),
               );
-            } else if (auth.isAdmin) {
+            } else {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
+                MaterialPageRoute(builder: (context) => const DoctorLoginScreen()),
               );
-            } else {
-              _showPortalSelectionDialog(context);
             }
           },
         ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.location_on, color: AppColors.primaryTeal, size: 20),
-            const SizedBox(width: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.asset(
+                'assets/images/app_logo.png',
+                width: 24,
+                height: 24,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: const [
                 Text(
-                  'أسوان، مصر',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  'دليل أطباء أسوان',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                 ),
                 Text(
-                  'دليل مجتمعي مباشر ومجاني بالكامل',
+                  'أسوان • دليل مجتمعي مباشر ومجاني',
                   style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
                 ),
               ],
@@ -437,74 +442,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  void _showPortalSelectionDialog(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'اختر البوابة للدخول',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: AppColors.primaryTealLight,
-                    child: Icon(Icons.medical_services_rounded, color: AppColors.primaryTeal),
-                  ),
-                  title: const Text('بوابة الأطباء', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('تسجيل الدخول وإدارة العيادة وتحديث المواعيد'),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const DoctorLoginScreen()),
-                    );
-                  },
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: AppColors.secondaryBlueLight,
-                    child: Icon(Icons.admin_panel_settings_rounded, color: AppColors.secondaryBlue),
-                  ),
-                  title: const Text('لوحة الإدارة والمراجعة', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: const Text('تدقيق وثائق الأطباء واعتماد التراخيص'),
-                  trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

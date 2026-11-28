@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../constants/app_colors.dart';
 import 'home/home_screen.dart';
 import 'doctor/doctor_login_screen.dart';
-import 'admin/admin_dashboard_screen.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -52,35 +51,25 @@ class SplashScreen extends StatelessWidget {
 
               // Logo Center
               Container(
-                width: 140,
-                height: 140,
+                width: 130,
+                height: 130,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFE6FFFA),
-                  border: Border.all(color: const Color(0xFFB2F5EA), width: 2),
+                  borderRadius: BorderRadius.circular(32),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primaryTeal.withValues(alpha: 0.12),
-                      blurRadius: 20,
+                      color: AppColors.primaryTeal.withValues(alpha: 0.2),
+                      blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
                   ],
                 ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(Icons.health_and_safety_rounded, size: 48, color: AppColors.primaryTeal),
-                      SizedBox(height: 4),
-                      Text(
-                        'دليل الأطباء',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryTeal,
-                        ),
-                      ),
-                    ],
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(32),
+                  child: Image.asset(
+                    'assets/images/app_logo.png',
+                    width: 130,
+                    height: 130,
+                    fit: BoxFit.cover,
                   ),
                 ),
               ),
@@ -270,44 +259,22 @@ class SplashScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
 
-              // Portals for Doctors & Admins
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  TextButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const DoctorLoginScreen()),
-                      );
-                    },
-                    icon: const Icon(Icons.medical_services_outlined, size: 18, color: AppColors.primaryTeal),
-                    label: const Text(
-                      'بوابة الأطباء',
-                      style: TextStyle(
-                        color: AppColors.primaryTeal,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+              // Doctor Portal Access
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const DoctorLoginScreen()),
+                  );
+                },
+                icon: const Icon(Icons.medical_services_outlined, size: 18, color: AppColors.primaryTeal),
+                label: const Text(
+                  'بوابة الأطباء المعتمدين • تسجيل الدخول',
+                  style: TextStyle(
+                    color: AppColors.primaryTeal,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const Text(' • ', style: TextStyle(color: AppColors.textMuted)),
-                  TextButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
-                      );
-                    },
-                    icon: const Icon(Icons.admin_panel_settings_outlined, size: 18, color: AppColors.secondaryBlue),
-                    label: const Text(
-                      'لوحة الإدارة',
-                      style: TextStyle(
-                        color: AppColors.secondaryBlue,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
