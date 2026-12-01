@@ -82,20 +82,27 @@ flutter run -d chrome
 flutter run -d android
 ```
 
-### 3. تشغيل لوحة الإدارة السريعة (Admin Web Portal)
-يمكن فتح لوحة الإدارة المستقلة مباشرة في المتصفح أو عبر أي خادم ويب محلي:
+### 3. تشغيل بوابة الإدارة المستقلة (Independent Admin Web Portal)
+تم فصل لوحة الإدارة بالكامل عن تطبيق الموبايل (الذي يقتصر على المرضى والأطباء فقط) لتكون سهلة الوصول والاستعراض بشكل مستقل:
+- **الفتح المباشر (بدون خادم):** افتح الملف `admin_portal/index.html` مباشرة في أي متصفح.
+- **أو عبر خادم محلي:**
 ```bash
-python -m http.server 8085 --directory admin_portal
+python -m http.server 8095 --directory admin_portal
 ```
-ثم فتح: `http://localhost:8085` للاطلاع على طلبات التدقيق، فحص صور وتراخيص النقابة، والاعتماد أو الرفض التفاعلي.
+ثم افتح: `http://localhost:8095/index.html`
 
-### 4. بناء ملف التطبيق النهائي (Build Standalone Release APK)
+تشمل البوابة المستقلة: مراجعة واعتماد طلبات الأطباء، معاينة كارنيه النقابة، محاكاة طلب جديد، إدارة الأطباء المعتمدين والتخصصات الطبية، الإحصائيات التفصيلية، وسجل نشاط المشرف مع حفظ تلقائي في المتصفح.
+
+### 4. التوثيق الكامل للمشروع (Documentation PDF)
+ملف شرح شامل لجميع ملفات ودوال المشروع: [`docs/Aswan_Doctor_Project_Documentation.pdf`](docs/Aswan_Doctor_Project_Documentation.pdf)
+
+### 5. بناء ملف التطبيق النهائي (Build Standalone Release APK)
 ```bash
 flutter build apk --release
 ```
 يتم توليد ملف الـ APK المستقل الجاهز للتثبيت على جميع هواتف أندرويد.
 
-### 5. فحص الكود واختبارات الوحدة (Tests & Analyze)
+### 6. فحص الكود واختبارات الوحدة (Tests & Analyze)
 ```bash
 flutter analyze
 flutter test
