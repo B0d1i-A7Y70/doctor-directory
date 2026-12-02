@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import 'doctor_register_screen.dart';
 import 'doctor_dashboard_screen.dart';
 
+/// Screen for doctor authentication and navigation to the doctor dashboard.
 class DoctorLoginScreen extends StatefulWidget {
   const DoctorLoginScreen({super.key});
 
