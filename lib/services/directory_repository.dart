@@ -1,12 +1,23 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../models/admin_request.dart';
 import '../models/doctor.dart';
 import '../models/specialty.dart';
-import '../models/admin_request.dart';
+import 'supabase_data_service.dart';
 
 class DirectoryRepository extends ChangeNotifier {
-  // Specialties list
-  final List<Specialty> _specialties = [
-    const Specialty(id: 'all', name: 'الكل', iconEmoji: '✨'),
+  final SupabaseDataService _dataService;
+
+  static const Specialty _allSpecialty =
+      Specialty(id: 'all', name: 'الكل', iconEmoji: '✨');
+  static const String _allArea = 'الكل';
+
+  bool _isLoading = false;
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
+  List<Specialty> _specialties = [
+    _allSpecialty,
     const Specialty(id: 'pediatrics', name: 'أطفال', iconEmoji: '👶'),
     const Specialty(id: 'internal', name: 'باطنة', iconEmoji: '🩺'),
     const Specialty(id: 'dermatology', name: 'جلدية', iconEmoji: '✨'),
@@ -22,9 +33,8 @@ class DirectoryRepository extends ChangeNotifier {
     const Specialty(id: 'surgery', name: 'جراحة عامة', iconEmoji: '🩹'),
   ];
 
-  // Aswan Areas
-  final List<String> _areas = [
-    'الكل',
+  List<String> _areas = [
+    _allArea,
     'شارع السادات',
     'كورنيش النيل',
     'ميدان المحطة',
@@ -40,461 +50,24 @@ class DirectoryRepository extends ChangeNotifier {
     'صحاري',
   ];
 
-  // Doctors list (Approved ones shown in public directory)
-  final List<Doctor> _doctors = [
-    Doctor(
-      id: 'doc_1',
-      name: 'د. أحمد حسن',
-      title: 'استشاري طب الأطفال وحديثي الولادة',
-      specialty: 'أطفال',
-      clinicName: 'عيادة السادات للأطفال',
-      address: 'شارع السادات، بجوار التأمين الصحي، أسوان',
-      area: 'شارع السادات',
-      phone: '01145678910',
-      whatsapp: '01145678910',
-      landline: '0972345678',
-      photoUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
-      rating: 4.9,
-      reviewsCount: 120,
-      isOpenNow: true,
-      workingHoursMorning: 'من 10:00 ص حتى 02:00 م',
-      workingHoursEvening: 'من 04:00 م حتى 10:00 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '54982 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      profileViews: 1420,
-      directCalls: 312,
-      whatsappChats: 184,
-      email: 'ahmed.hassan@aswanmed.com',
-      bio: 'استشاري طب الأطفال وحديثي الولادة، خبرة أكثر من 15 عاماً في تشخيص وعلاج أمراض الأطفال ومتابعة النمو والتطور الحركي والذهني.',
-    ),
-    Doctor(
-      id: 'doc_2',
-      name: 'د. سارة عبد الرحمن',
-      title: 'أخصائية الأمراض الباطنية والجهاز الهضمي',
-      specialty: 'باطنة',
-      clinicName: 'مجمع النيل الطبي',
-      address: 'كورنيش النيل، برج الأطباء، أسوان',
-      area: 'كورنيش النيل',
-      phone: '01098765432',
-      whatsapp: '01098765432',
-      landline: '0972314567',
-      photoUrl: 'https://images.unsplash.com/photo-1594824813589-3543b5936440?w=300&auto=format&fit=crop&q=80',
-      rating: 4.8,
-      reviewsCount: 88,
-      isOpenNow: true,
-      workingHoursMorning: 'من 11:00 ص حتى 03:00 م',
-      workingHoursEvening: 'من 05:00 م حتى 11:00 م',
-      workingDays: 'السبت - الأربعاء',
-      syndicateLicenseNumber: '61230 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      profileViews: 980,
-      directCalls: 215,
-      whatsappChats: 130,
-      email: 'sara.rahman@aswanmed.com',
-      bio: 'علاج أمراض الجهاز الهضمي والكبد، علاج القولون العصبي وجرثومة المعدة، ومتابعة مرضى السكري وضغط الدم بأحدث البروتوكولات العلاجية.',
-    ),
-    Doctor(
-      id: 'doc_3',
-      name: 'د. محمود القناوي',
-      title: 'استشاري الأمراض الجلدية والليزر',
-      specialty: 'جلدية',
-      clinicName: 'عيادات الشفا التخصصية',
-      address: 'طريق الخزان، عمارة الأمل، أسوان',
-      area: 'طريق الخزان',
-      phone: '01234567890',
-      whatsapp: '01234567890',
-      landline: '0972389123',
-      photoUrl: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=300&auto=format&fit=crop&q=80',
-      rating: 4.7,
-      reviewsCount: 64,
-      isOpenNow: false,
-      workingHoursMorning: 'مغلق صباحاً',
-      workingHoursEvening: 'يفتح غداً 2 ظهراً (02:00 م - 09:00 م)',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '48901 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      profileViews: 750,
-      directCalls: 140,
-      whatsappChats: 85,
-      email: 'mahmoud.qenawy@aswanmed.com',
-      bio: 'استشاري الأمراض الجلدية والتناسلية والليزر، علاج حب الشباب والصدفية وتساقط الشعر والعناية بالبشرة.',
-    ),
-    Doctor(
-      id: 'doc_4',
-      name: 'د. مينا إبراهيم',
-      title: 'أخصائي طب وجراحة الأطفال',
-      specialty: 'أطفال',
-      clinicName: 'عيادة الأمل للأطفال',
-      address: 'شارع أطلس، عمارة برج أسوان',
-      area: 'شارع أطلس',
-      phone: '01123498765',
-      whatsapp: '01123498765',
-      photoUrl: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
-      rating: 4.9,
-      reviewsCount: 95,
-      isOpenNow: true,
-      workingHoursMorning: 'من 09:30 ص حتى 01:30 م',
-      workingHoursEvening: 'من 04:00 م حتى 09:00 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '73412 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      profileViews: 1100,
-      directCalls: 240,
-      whatsappChats: 160,
-      email: 'mina.ibrahim@aswanmed.com',
-    ),
-    Doctor(
-      id: 'doc_5',
-      name: 'د. فاطمة الزهراء علي',
-      title: 'استشاري كلى وأطفال حديثي الولادة',
-      specialty: 'أطفال',
-      clinicName: 'مركز النيل التخصصي',
-      address: 'طريق الكورنيش، ميدان المحطة، أسوان',
-      area: 'ميدان المحطة',
-      phone: '01011223344',
-      whatsapp: '01011223344',
-      photoUrl: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&auto=format&fit=crop&q=80',
-      rating: 4.8,
-      reviewsCount: 72,
-      isOpenNow: false,
-      workingHoursMorning: 'مغلق صباحاً',
-      workingHoursEvening: 'يفتح اليوم 6:00 مساءً',
-      workingDays: 'السبت - الأربعاء',
-      syndicateLicenseNumber: '58902 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      profileViews: 890,
-      directCalls: 195,
-      whatsappChats: 110,
-      email: 'fatma.ali@aswanmed.com',
-    ),
-    Doctor(
-      id: 'doc_6',
-      name: 'د. مصطفى عبد السلام كمال الدين',
-      title: 'استشاري أمراض القلب والقسطرة التداخلية',
-      specialty: 'قلب',
-      clinicName: 'عيادات النيل التخصصية لأمراض القلب والأوعية الدموية',
-      address: 'أسوان، طريق الكورنيش، برج الأطباء والنيل سيتي، الدور الثالث',
-      area: 'كورنيش النيل',
-      phone: '01145678910',
-      whatsapp: '01098765432',
-      landline: '0972314567',
-      photoUrl: 'https://images.unsplash.com/photo-1582750433449-648ed127bb54?w=300&auto=format&fit=crop&q=80',
-      rating: 5.0,
-      reviewsCount: 154,
-      isOpenNow: true,
-      workingHoursMorning: 'من 10:00 ص حتى 02:00 ظهراً',
-      workingHoursEvening: 'من 06:00 م حتى 10:30 مساءً',
-      workingDays: 'السبت - الخميس (يومياً عدا الجمعة)',
-      syndicateLicenseNumber: '54982 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      profileViews: 1420,
-      directCalls: 312,
-      whatsappChats: 184,
-      email: 'doctor@aswanmed.com',
-      bio: 'استشاري أمراض القلب والأوعية الدموية والقسطرة التداخلية. حاصل على زمالة القلب المصرية وعضو الجمعية المصرية لأمراض القلب.',
-    ),
-    Doctor(
-      id: 'doc_7',
-      name: 'د. أحمد عبد الوهاب البدراني',
-      title: 'استشاري جراحة العظام والمفاصل',
-      specialty: 'عظام',
-      clinicName: 'مجمع الأمل لجراحة العظام',
-      address: 'أسوان، ميدان العقاد، مجمع الأمل، كشف العيادة بالدور الثاني',
-      area: 'ميدان العقاد',
-      phone: '01087654321',
-      whatsapp: '01087654321',
-      photoUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
-      rating: 4.9,
-      reviewsCount: 130,
-      isOpenNow: true,
-      workingHoursMorning: 'من 11:00 ص حتى 02:00 م',
-      workingHoursEvening: 'مفتوح الآن حتى 10:00 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '39081 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'badrani@aswanmed.com',
-    ),
-    Doctor(
-      id: 'doc_8',
-      name: 'د. هاني عبد المجيد',
-      title: 'استشاري طب وجراحة الفم وزراعة الأسنان',
-      specialty: 'أسنان',
-      clinicName: 'مركز النيل التخصصي للأسنان',
-      address: 'أسوان، شارع أطلس، برج الأطباء، الدور الأول',
-      area: 'شارع أطلس',
-      phone: '01223456789',
-      whatsapp: '01223456789',
-      landline: '0972321144',
-      photoUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
-      rating: 4.9,
-      reviewsCount: 112,
-      isOpenNow: true,
-      workingHoursMorning: 'من 10:00 ص حتى 02:00 م',
-      workingHoursEvening: 'من 05:00 م حتى 11:00 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '44521 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'hani.dent@aswanmed.com',
-      bio: 'علاج وتجميل الأسنان، زراعة الأسنان الفورية، وتركيبات الزيركون واللومينير بأحدث الأجهزة الرقمية.',
-    ),
-    Doctor(
-      id: 'doc_9',
-      name: 'د. ريهام الشاذلي',
-      title: 'استشارية أمراض النساء والتوليد والحقن المجهري',
-      specialty: 'نساء وتوليد',
-      clinicName: 'عيادة الأمومة والطفولة التخصصية',
-      address: 'أسوان، كسر الحجر، بجوار مستشفى الحميات القديم',
-      area: 'كسر الحجر',
-      phone: '01065432109',
-      whatsapp: '01065432109',
-      photoUrl: 'https://images.unsplash.com/photo-1594824813589-3543b5936440?w=300&auto=format&fit=crop&q=80',
-      rating: 4.8,
-      reviewsCount: 98,
-      isOpenNow: true,
-      workingHoursMorning: 'من 11:00 ص حتى 03:00 م',
-      workingHoursEvening: 'من 06:00 م حتى 10:00 م',
-      workingDays: 'السبت - الأربعاء',
-      syndicateLicenseNumber: '51203 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'reham.shazly@aswanmed.com',
-      bio: 'متابعة الحمل الحرج، السونار رباعي وخماسي الأبعاد (4D/5D)، الولادة بدون ألم، وعلاج تأخر الإنجاب.',
-    ),
-    Doctor(
-      id: 'doc_10',
-      name: 'د. خالد النجار',
-      title: 'استشاري جراحة الأنف والأذن والحنجرة ومناظير الجيوب الأنفية',
-      specialty: 'أنف وأذن',
-      clinicName: 'عيادات النجار التخصصية',
-      address: 'أسوان، ميدان المحطة، عمارة مصر للتأمين، الدور الرابع',
-      area: 'ميدان المحطة',
-      phone: '01187654321',
-      whatsapp: '01187654321',
-      landline: '0972338899',
-      photoUrl: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=300&auto=format&fit=crop&q=80',
-      rating: 4.9,
-      reviewsCount: 140,
-      isOpenNow: true,
-      workingHoursMorning: 'من 10:00 ص حتى 01:30 م',
-      workingHoursEvening: 'من 05:30 م حتى 10:30 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '38914 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'khaled.naggar@aswanmed.com',
-      bio: 'عمليات اللحمية واللوزتين بالليزر وموجات الراديو، علاج الشخير ومناظير الجيوب الأنفية وجراحات الأذن الميكروسكوبية.',
-    ),
-    Doctor(
-      id: 'doc_11',
-      name: 'د. طارق الفولي',
-      title: 'استشاري جراحة المخ والأعصاب والعمود الفقري',
-      specialty: 'مخ وأعصاب',
-      clinicName: 'المركز التخصصي لجراحات المخ والفقرات',
-      address: 'أسوان، طريق كورنيش النيل، برج الأطباء والنيل سيتي',
-      area: 'كورنيش النيل',
-      phone: '01033221100',
-      whatsapp: '01033221100',
-      photoUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
-      rating: 5.0,
-      reviewsCount: 165,
-      isOpenNow: false,
-      workingHoursMorning: 'مغلق صباحاً',
-      workingHoursEvening: 'يفتح اليوم 06:00 م',
-      workingDays: 'السبت - الأربعاء',
-      syndicateLicenseNumber: '29871 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'tarek.fouly@aswanmed.com',
-      bio: 'جراحات الانزلاق الغضروفي بالميكروسكوب والمنظار، علاج آلام العمود الفقري، وعلاج أورام المخ وإصابات الأعصاب الطرفية.',
-    ),
-    Doctor(
-      id: 'doc_12',
-      name: 'د. شريف البابلي',
-      title: 'أخصائي جراحة المسالك البولية والتناسلية وتفتيت الحصوات',
-      specialty: 'مسالك بولية',
-      clinicName: 'عيادة الشفاء لجراحة الكلى والمسالك',
-      address: 'أسوان، السيل الجديد، الشارع الرئيسي أمام البوستة',
-      area: 'السيل الجديد',
-      phone: '01288776655',
-      whatsapp: '01288776655',
-      photoUrl: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=300&auto=format&fit=crop&q=80',
-      rating: 4.7,
-      reviewsCount: 82,
-      isOpenNow: true,
-      workingHoursMorning: 'من 11:30 ص حتى 02:30 م',
-      workingHoursEvening: 'من 05:00 م حتى 09:30 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '63421 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'sherif.bably@aswanmed.com',
-    ),
-    Doctor(
-      id: 'doc_13',
-      name: 'د. إيمان عبد العاطي',
-      title: 'أخصائية العلاج الطبيعي والتأهيل الحركي وإصابات الملاعب',
-      specialty: 'علاج طبيعي',
-      clinicName: 'مركز أسوان للعلاج الطبيعي والتأهيل',
-      address: 'أسوان، طريق الخزان، عمارة النيل بلازا، الدور الثاني',
-      area: 'طريق الخزان',
-      phone: '01155443322',
-      whatsapp: '01155443322',
-      photoUrl: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300&auto=format&fit=crop&q=80',
-      rating: 4.9,
-      reviewsCount: 91,
-      isOpenNow: true,
-      workingHoursMorning: 'من 09:00 ص حتى 01:00 م',
-      workingHoursEvening: 'من 04:00 م حتى 08:30 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '71120 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'eman.physical@aswanmed.com',
-    ),
-    Doctor(
-      id: 'doc_14',
-      name: 'د. عمرو السويفي',
-      title: 'استشاري الجراحة العامة وجراحة الجهاز الهضمي والأورام',
-      specialty: 'جراحة عامة',
-      clinicName: 'مجمع الرواد الجراحي التخصصي',
-      address: 'دراو، الشارع العام بجوار البنك الأهلي المصري',
-      area: 'دراو',
-      phone: '01099887766',
-      whatsapp: '01099887766',
-      landline: '0974801122',
-      photoUrl: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?w=300&auto=format&fit=crop&q=80',
-      rating: 4.8,
-      reviewsCount: 115,
-      isOpenNow: true,
-      workingHoursMorning: 'من 10:00 ص حتى 02:00 م',
-      workingHoursEvening: 'من 05:00 م حتى 10:00 م',
-      workingDays: 'السبت - الخميس',
-      syndicateLicenseNumber: '34902 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'amr.soweify@aswanmed.com',
-    ),
-    Doctor(
-      id: 'doc_15',
-      name: 'د. ولاء محمود عبد الرحيم',
-      title: 'استشارية أمراض الباطنة والدم والمناعة',
-      specialty: 'باطنة',
-      clinicName: 'عيادة الأمل التخصصية لأمراض الباطنة',
-      address: 'أسوان، المحمودية، عمارة المحمودية سنتر، الدور الأول',
-      area: 'المحمودية',
-      phone: '01211009988',
-      whatsapp: '01211009988',
-      photoUrl: 'https://images.unsplash.com/photo-1594824813589-3543b5936440?w=300&auto=format&fit=crop&q=80',
-      rating: 4.9,
-      reviewsCount: 104,
-      isOpenNow: true,
-      workingHoursMorning: 'من 10:30 ص حتى 02:30 م',
-      workingHoursEvening: 'من 05:30 م حتى 10:00 م',
-      workingDays: 'السبت - الأربعاء',
-      syndicateLicenseNumber: '46890 / أسوان',
-      status: DoctorStatus.approved,
-      isVerified: true,
-      email: 'walaa.internal@aswanmed.com',
-    ),
-  ];
+  List<Doctor> _doctors = [];
+  List<AdminRequest> _adminRequests = [];
 
-  // Admin Pending Requests
-  final List<AdminRequest> _adminRequests = [
-    AdminRequest(
-      id: 'req_1',
-      doctorId: 'doc_pending_1',
-      doctorName: 'د. كريم الأدفوي',
-      specialty: 'باطنة وجهاز هضمي ومناظير',
-      clinicName: 'عيادة النيل التخصصية',
-      address: 'كورنيش النيل، أسوان',
-      phone: '097-2345678',
-      whatsapp: '01123456789',
-      email: 'karim.edfawi@aswanmed.com',
-      syndicateLicenseNumber: '84920 / نقابة أطباء مصر',
-      workingHours: 'يومياً 5م - 10م',
-      submissionDate: DateTime.now().subtract(const Duration(hours: 2)),
-      timeAgo: 'منذ ساعتين',
-      status: RequestStatus.pending,
-    ),
-    AdminRequest(
-      id: 'req_2',
-      doctorId: 'doc_pending_2',
-      doctorName: 'د. مريم يوسف',
-      specialty: 'استشاري طب وجراحة العيون',
-      clinicName: 'مركز أسوان للعيون',
-      address: 'ميدان المحطة، أسوان',
-      phone: '01123498765',
-      whatsapp: '01123498765',
-      email: 'maryam.youssef@aswanmed.com',
-      syndicateLicenseNumber: '79214 / نقابة أطباء مصر',
-      workingHours: 'السبت - الأربعاء 4م',
-      submissionDate: DateTime.now().subtract(const Duration(hours: 5)),
-      timeAgo: 'اليوم',
-      status: RequestStatus.pending,
-    ),
-    AdminRequest(
-      id: 'req_3',
-      doctorId: 'doc_pending_3',
-      doctorName: 'د. ياسر منصور',
-      specialty: 'أخصائي جراحة العظام والمفاصل',
-      clinicName: 'عيادة السادات للعظام',
-      address: 'شارع كسر الحجر، أسوان',
-      phone: '01098765432',
-      whatsapp: '01098765432',
-      email: 'yasser.mansour@aswanmed.com',
-      syndicateLicenseNumber: '68512 / نقابة أطباء مصر',
-      workingHours: 'الأحد - الخميس 6م',
-      submissionDate: DateTime.now().subtract(const Duration(days: 1)),
-      timeAgo: 'أمس',
-      status: RequestStatus.pending,
-    ),
-    AdminRequest(
-      id: 'req_4',
-      doctorId: 'doc_pending_4',
-      doctorName: 'د. إبراهيم كمال السويفي',
-      specialty: 'استشاري جراحة الأوعية الدموية والقدم السكري',
-      clinicName: 'مركز الشفاء للأوعية الدموية',
-      address: 'كوم أمبو، شارع بورسعيد بجوار بنك الإسكندرية',
-      phone: '01077665544',
-      whatsapp: '01077665544',
-      email: 'ibrahim.sw@aswanmed.com',
-      syndicateLicenseNumber: '55432 / نقابة أطباء مصر',
-      workingHours: 'السبت - الخميس 4م - 10م',
-      submissionDate: DateTime.now().subtract(const Duration(days: 2)),
-      timeAgo: 'منذ يومين',
-      status: RequestStatus.pending,
-    ),
-    AdminRequest(
-      id: 'req_5',
-      doctorId: 'doc_pending_5',
-      doctorName: 'د. نورهان فهمي خليل',
-      specialty: 'أخصائية التغذية العلاجية والسمنة والنحافة',
-      clinicName: 'مركز لايف ستايل الطبي',
-      address: 'أسوان، صحاري، عمارة الأطباء أمام الجامعة',
-      phone: '01244332211',
-      whatsapp: '01244332211',
-      email: 'nourhan.diet@aswanmed.com',
-      syndicateLicenseNumber: '78231 / نقابة أطباء مصر',
-      workingHours: 'يومياً 12ظ - 6م',
-      submissionDate: DateTime.now().subtract(const Duration(hours: 8)),
-      timeAgo: 'اليوم',
-      status: RequestStatus.pending,
-    ),
-  ];
+  DirectoryRepository({SupabaseDataService? dataService})
+      : _dataService = dataService ?? SupabaseDataService() {
+    if (_dataService.isAvailable) {
+      unawaited(loadDirectory());
+    }
+  }
 
   // Getters
+  bool get isLoading => _isLoading;
+  bool get isSubmitting => _isSubmitting;
+  String? get errorMessage => _errorMessage;
+
   List<Specialty> get specialties => List.unmodifiable(_specialties);
   List<String> get areas => List.unmodifiable(_areas);
-  
+
   List<Doctor> get approvedDoctors =>
       _doctors.where((d) => d.status == DoctorStatus.approved).toList();
 
@@ -503,33 +76,134 @@ class DirectoryRepository extends ChangeNotifier {
 
   List<AdminRequest> get allRequests => List.unmodifiable(_adminRequests);
 
-  int get approvedDoctorsCount => 128 + (_doctors.length - 7);
-  int get pendingCount => _adminRequests.where((r) => r.status == RequestStatus.pending).length;
-  int get inactiveCount => 6;
+  int get approvedDoctorsCount => approvedDoctors.length;
+  int get pendingCount =>
+      _adminRequests.where((r) => r.status == RequestStatus.pending).length;
+  int get inactiveCount => _doctors
+      .where((d) => d.status == DoctorStatus.rejected || d.isVacation)
+      .length;
 
-  // Search and filter
+  // ---------------------------------------------------------------------------
+  // LOAD DATA FROM SUPABASE
+  // ---------------------------------------------------------------------------
+  Future<void> loadDirectory() async {
+    if (!_dataService.isAvailable) return;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final results = await Future.wait([
+        _dataService.fetchSpecialties(),
+        _dataService.fetchAreas(),
+        _dataService.fetchDoctors(onlyApproved: true),
+      ]);
+
+      final fetchedSpecialties = results[0] as List<Specialty>;
+      final fetchedAreas = results[1] as List<String>;
+      final fetchedDoctors = results[2] as List<Doctor>;
+
+      _specialties = [
+        _allSpecialty,
+        ...fetchedSpecialties.where((s) => s.id != 'all'),
+      ];
+      _areas = [
+        _allArea,
+        ...fetchedAreas.where((a) => a != _allArea),
+      ];
+      _doctors = fetchedDoctors;
+    } catch (e) {
+      _errorMessage = 'تعذر تحميل بيانات الدليل. تحقق من الاتصال بالإنترنت.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadAdminData() async {
+    if (!_dataService.isAvailable) return;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final results = await Future.wait([
+        _dataService.fetchSpecialties(),
+        _dataService.fetchDoctors(onlyApproved: false),
+        _dataService.fetchAdminRequests(),
+      ]);
+
+      final fetchedSpecialties = results[0] as List<Specialty>;
+      _specialties = [
+        _allSpecialty,
+        ...fetchedSpecialties.where((s) => s.id != 'all'),
+      ];
+      _doctors = results[1] as List<Doctor>;
+      _adminRequests = results[2] as List<AdminRequest>;
+    } catch (e) {
+      _errorMessage = 'تعذر تحميل بيانات لوحة الإدارة.';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Doctor?> loadDoctorForDashboard({
+    String? doctorId,
+    String? userId,
+  }) async {
+    if (!_dataService.isAvailable) {
+      return doctorId != null ? getDoctorById(doctorId) : null;
+    }
+
+    try {
+      Doctor? doc;
+      if (userId != null) {
+        doc = await _dataService.fetchDoctorByUserId(userId);
+      }
+      doc ??= doctorId != null ? await _dataService.fetchDoctorById(doctorId) : null;
+
+      if (doc != null) {
+        final idx = _doctors.indexWhere((d) => d.id == doc!.id);
+        if (idx != -1) {
+          _doctors[idx] = doc;
+        } else {
+          _doctors.add(doc);
+        }
+        notifyListeners();
+      }
+      return doc;
+    } catch (_) {
+      return doctorId != null ? getDoctorById(doctorId) : null;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // SEARCH & FILTER
+  // ---------------------------------------------------------------------------
   List<Doctor> searchDoctors({
     String query = '',
     String specialty = 'الكل',
     String area = 'الكل',
     bool onlyOpenNow = false,
   }) {
+    final normalizedQuery = query.trim();
     return approvedDoctors.where((doc) {
-      final matchesQuery = query.isEmpty ||
-          doc.name.contains(query) ||
-          doc.clinicName.contains(query) ||
-          doc.specialty.contains(query) ||
-          doc.address.contains(query);
+      final matchesQuery = normalizedQuery.isEmpty ||
+          doc.name.contains(normalizedQuery) ||
+          doc.clinicName.contains(normalizedQuery) ||
+          doc.specialty.contains(normalizedQuery) ||
+          doc.address.contains(normalizedQuery);
 
       final matchesSpecialty = specialty == 'الكل' || doc.specialty == specialty;
-      final matchesArea = area == 'الكل' || doc.area == area || doc.address.contains(area);
-      final matchesOpen = !onlyOpenNow || doc.isOpenNow;
+      final matchesArea =
+          area == 'الكل' || doc.area == area || doc.address.contains(area);
+      final matchesOpen = !onlyOpenNow || (doc.isOpenNow && !doc.isVacation);
 
       return matchesQuery && matchesSpecialty && matchesArea && matchesOpen;
     }).toList();
   }
 
-  // Doctor by ID
   Doctor? getDoctorById(String id) {
     try {
       return _doctors.firstWhere((d) => d.id == id);
@@ -538,8 +212,23 @@ class DirectoryRepository extends ChangeNotifier {
     }
   }
 
-  // Doctor Registration (adds to pending requests)
-  void submitDoctorRegistration({
+  Future<void> trackMetric(String doctorId, String metric) async {
+    final idx = _doctors.indexWhere((d) => d.id == doctorId);
+    if (idx != -1) {
+      if (metric == 'profile_views') _doctors[idx].profileViews++;
+      if (metric == 'direct_calls') _doctors[idx].directCalls++;
+      if (metric == 'whatsapp_chats') _doctors[idx].whatsappChats++;
+      notifyListeners();
+    }
+    try {
+      await _dataService.incrementMetric(doctorId, metric);
+    } catch (_) {}
+  }
+
+  // ---------------------------------------------------------------------------
+  // DOCTOR REGISTRATION
+  // ---------------------------------------------------------------------------
+  Future<bool> submitDoctorRegistration({
     required String name,
     required String specialty,
     required String clinicName,
@@ -548,7 +237,11 @@ class DirectoryRepository extends ChangeNotifier {
     required String address,
     required String email,
     required String password,
-  }) {
+  }) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+
     final newId = 'doc_${DateTime.now().millisecondsSinceEpoch}';
     final newDoctor = Doctor(
       id: newId,
@@ -560,14 +253,16 @@ class DirectoryRepository extends ChangeNotifier {
       area: 'أسوان',
       phone: phone,
       whatsapp: whatsapp,
-      photoUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
+      photoUrl:
+          'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
       syndicateLicenseNumber: 'قيد الاعتماد / نقابة أطباء أسوان',
       status: DoctorStatus.pending,
       isVerified: false,
+      profileViews: 0,
+      directCalls: 0,
+      whatsappChats: 0,
       email: email,
     );
-
-    _doctors.add(newDoctor);
 
     final request = AdminRequest(
       id: 'req_${DateTime.now().millisecondsSinceEpoch}',
@@ -586,110 +281,240 @@ class DirectoryRepository extends ChangeNotifier {
       status: RequestStatus.pending,
     );
 
-    _adminRequests.insert(0, request);
-    notifyListeners();
+    try {
+      if (_dataService.isAvailable) {
+        String? userId;
+        try {
+          final authRes = await _dataService.signUpDoctor(
+            email: email,
+            password: password,
+          );
+          userId = authRes.user?.id;
+        } catch (e) {
+          _errorMessage = 'تعذر إنشاء حساب المصادقة: $e';
+          _isSubmitting = false;
+          notifyListeners();
+          return false;
+        }
+
+        await _dataService.submitDoctorRegistration(
+          doctor: newDoctor,
+          request: request,
+          userId: userId,
+        );
+      }
+
+      _doctors.add(newDoctor);
+      _adminRequests.insert(0, request);
+      _isSubmitting = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'حدث خطأ أثناء إرسال طلب التسجيل. حاول مجدداً.';
+      _isSubmitting = false;
+      notifyListeners();
+      return false;
+    }
   }
 
-  // Admin Actions
-  void approveRequest(String requestId) {
+  // ---------------------------------------------------------------------------
+  // ADMIN ACTIONS
+  // ---------------------------------------------------------------------------
+  Future<bool> approveRequest(String requestId) async {
     final index = _adminRequests.indexWhere((r) => r.id == requestId);
-    if (index != -1) {
-      final req = _adminRequests[index];
+    if (index == -1) return false;
+    final req = _adminRequests[index];
+
+    try {
+      if (_dataService.isAvailable) {
+        await _dataService.approveRequest(req);
+      }
       req.status = RequestStatus.approved;
 
       final docIndex = _doctors.indexWhere((d) => d.id == req.doctorId);
       if (docIndex != -1) {
-        _doctors[docIndex].status = DoctorStatus.approved;
-        _doctors[docIndex].isVerified = true;
-      } else {
-        _doctors.add(
-          Doctor(
-            id: req.doctorId,
-            name: req.doctorName,
-            title: req.specialty,
-            specialty: req.specialty,
-            clinicName: req.clinicName,
-            address: req.address,
-            area: 'أسوان',
-            phone: req.phone,
-            whatsapp: req.whatsapp,
-            photoUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=300&auto=format&fit=crop&q=80',
-            syndicateLicenseNumber: req.syndicateLicenseNumber,
-            status: DoctorStatus.approved,
-            isVerified: true,
-            email: req.email,
-          ),
-        );
+        if (req.type == RequestType.newRegistration) {
+          _doctors[docIndex].status = DoctorStatus.approved;
+          _doctors[docIndex].isVerified = true;
+        } else {
+          _doctors[docIndex].address = req.address;
+          _doctors[docIndex].sensitiveUpdatePending = false;
+          _doctors[docIndex].pendingAddressUpdate = null;
+        }
       }
       notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'تعذر اعتماد الطلب. تأكد من صلاحيات الأدمن.';
+      notifyListeners();
+      return false;
     }
   }
 
-  void rejectRequest(String requestId) {
+  Future<bool> rejectRequest(String requestId) async {
     final index = _adminRequests.indexWhere((r) => r.id == requestId);
-    if (index != -1) {
-      _adminRequests[index].status = RequestStatus.rejected;
-      final docIndex = _doctors.indexWhere((d) => d.id == _adminRequests[index].doctorId);
+    if (index == -1) return false;
+    final req = _adminRequests[index];
+
+    try {
+      if (_dataService.isAvailable) {
+        await _dataService.rejectRequest(req);
+      }
+      req.status = RequestStatus.rejected;
+      final docIndex = _doctors.indexWhere((d) => d.id == req.doctorId);
       if (docIndex != -1) {
-        _doctors[docIndex].status = DoctorStatus.rejected;
+        if (req.type == RequestType.newRegistration) {
+          _doctors[docIndex].status = DoctorStatus.rejected;
+        } else {
+          _doctors[docIndex].sensitiveUpdatePending = false;
+          _doctors[docIndex].pendingAddressUpdate = null;
+        }
       }
       notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'تعذر رفض الطلب. تأكد من صلاحيات الأدمن.';
+      notifyListeners();
+      return false;
     }
   }
 
-  // Doctor Updates
-  void updateDoctorProfile(String doctorId, {
+  // ---------------------------------------------------------------------------
+  // DOCTOR UPDATES
+  // ---------------------------------------------------------------------------
+  Future<bool> updateDoctorProfile(
+    String doctorId, {
     required String phone,
     required String whatsapp,
     String? landline,
     required String address,
     required String morningHours,
     required String eveningHours,
-  }) {
-    final index = _doctors.indexWhere((d) => d.id == doctorId);
-    if (index != -1) {
-      final doc = _doctors[index];
-      doc.phone = phone;
-      doc.whatsapp = whatsapp;
-      doc.landline = landline;
-      doc.address = address;
-      doc.workingHoursMorning = morningHours;
-      doc.workingHoursEvening = eveningHours;
+  }) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      if (_dataService.isAvailable) {
+        await _dataService.updateDoctorProfile(
+          doctorId,
+          phone: phone,
+          whatsapp: whatsapp,
+          landline: landline,
+          address: address,
+          morningHours: morningHours,
+          eveningHours: eveningHours,
+        );
+      }
+
+      final index = _doctors.indexWhere((d) => d.id == doctorId);
+      if (index != -1) {
+        final doc = _doctors[index];
+        doc.phone = phone;
+        doc.whatsapp = whatsapp;
+        doc.landline = landline;
+        doc.address = address;
+        doc.workingHoursMorning = morningHours;
+        doc.workingHoursEvening = eveningHours;
+      }
+      _isSubmitting = false;
       notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'تعذر حفظ التغييرات. يرجى المحاولة مرة أخرى.';
+      _isSubmitting = false;
+      notifyListeners();
+      return false;
     }
   }
 
-  void toggleDoctorVacation(String doctorId) {
+  Future<bool> toggleDoctorVacation(String doctorId) async {
     final index = _doctors.indexWhere((d) => d.id == doctorId);
-    if (index != -1) {
-      _doctors[index].isVacation = !_doctors[index].isVacation;
-      if (_doctors[index].isVacation) {
+    if (index == -1) return false;
+
+    final nextVacation = !_doctors[index].isVacation;
+    try {
+      if (_dataService.isAvailable) {
+        await _dataService.toggleDoctorVacation(doctorId, nextVacation);
+      }
+      _doctors[index].isVacation = nextVacation;
+      if (nextVacation) {
         _doctors[index].isOpenNow = false;
       }
       notifyListeners();
-    }
-  }
-
-  void requestSensitiveUpdate(String doctorId, String newDetails) {
-    final index = _doctors.indexWhere((d) => d.id == doctorId);
-    if (index != -1) {
-      _doctors[index].sensitiveUpdatePending = true;
+      return true;
+    } catch (e) {
+      _errorMessage = 'تعذر تحديث حالة الإجازة.';
       notifyListeners();
+      return false;
     }
   }
 
-  // Manage Specialties (Admin)
-  void addSpecialty(String name, String emoji) {
-    _specialties.add(Specialty(
-      id: 'spec_${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
-      iconEmoji: emoji,
-    ));
-    notifyListeners();
+  Future<bool> requestSensitiveUpdate(String doctorId, String newDetails) async {
+    final index = _doctors.indexWhere((d) => d.id == doctorId);
+    if (index == -1) return false;
+
+    try {
+      if (_dataService.isAvailable) {
+        await _dataService.requestSensitiveUpdate(
+          doctor: _doctors[index],
+          newDetails: newDetails,
+        );
+      }
+      _doctors[index].sensitiveUpdatePending = true;
+      _doctors[index].pendingAddressUpdate = newDetails;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'تعذر إرسال طلب التعديل للإدارة.';
+      notifyListeners();
+      return false;
+    }
   }
 
-  void removeSpecialty(String id) {
-    _specialties.removeWhere((s) => s.id == id && s.id != 'all');
-    notifyListeners();
+  // ---------------------------------------------------------------------------
+  // SPECIALTIES MANAGEMENT (ADMIN)
+  // ---------------------------------------------------------------------------
+  Future<bool> addSpecialty(String name, String emoji) async {
+    final id = 'spec_${DateTime.now().millisecondsSinceEpoch}';
+    try {
+      if (_dataService.isAvailable) {
+        final created = await _dataService.addSpecialty(
+          id: id,
+          name: name,
+          iconEmoji: emoji.isEmpty ? '🩺' : emoji,
+        );
+        _specialties.add(created);
+      } else {
+        _specialties.add(Specialty(
+          id: id,
+          name: name,
+          iconEmoji: emoji.isEmpty ? '🩺' : emoji,
+        ));
+      }
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'تعذر إضافة التخصص الجديد.';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> removeSpecialty(String id) async {
+    if (id == 'all') return false;
+    try {
+      if (_dataService.isAvailable) {
+        await _dataService.removeSpecialty(id);
+      }
+      _specialties.removeWhere((s) => s.id == id);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'تعذر حذف التخصص.';
+      notifyListeners();
+      return false;
+    }
   }
 }

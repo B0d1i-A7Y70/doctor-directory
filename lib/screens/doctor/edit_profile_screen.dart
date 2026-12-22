@@ -44,19 +44,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  void _saveChanges() {
-    if (_formKey.currentState!.validate()) {
-      final repo = context.read<DirectoryRepository>();
-      repo.updateDoctorProfile(
-        widget.doctor.id,
-        phone: _phoneController.text.trim(),
-        whatsapp: _whatsappController.text.trim(),
-        landline: _landlineController.text.trim().isEmpty ? null : _landlineController.text.trim(),
-        address: _addressController.text.trim(),
-        morningHours: _morningHoursController.text.trim(),
-        eveningHours: _eveningHoursController.text.trim(),
-      );
+  Future<void> _saveChanges() async {
+    if (!_formKey.currentState!.validate()) return;
 
+    final repo = context.read<DirectoryRepository>();
+    final ok = await repo.updateDoctorProfile(
+      widget.doctor.id,
+      phone: _phoneController.text.trim(),
+      whatsapp: _whatsappController.text.trim(),
+      landline: _landlineController.text.trim().isEmpty
+          ? null
+          : _landlineController.text.trim(),
+      address: _addressController.text.trim(),
+      morningHours: _morningHoursController.text.trim(),
+      eveningHours: _eveningHoursController.text.trim(),
+    );
+
+    if (!mounted) return;
+    if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('تم حفظ التغييرات بنجاح وتحديث بيانات العيادة فوراً'),
@@ -64,6 +69,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
       );
       Navigator.pop(context);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(repo.errorMessage ?? 'تعذر حفظ التغييرات'),
+          backgroundColor: AppColors.dangerRed,
+        ),
+      );
     }
   }
 
@@ -104,14 +116,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: const Text('إلغاء'),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
+                final details = noteController.text.trim();
+                if (details.isEmpty) return;
                 final repo = context.read<DirectoryRepository>();
-                repo.requestSensitiveUpdate(widget.doctor.id, noteController.text);
+                final ok = await repo.requestSensitiveUpdate(
+                  widget.doctor.id,
+                  details,
+                );
+                if (!context.mounted) return;
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('تم إرسال طلب التعديل إلى إدارة الدليل بنجاح'),
-                    backgroundColor: AppColors.primaryTeal,
+                  SnackBar(
+                    content: Text(
+                      ok
+                          ? 'تم إرسال طلب التعديل إلى إدارة الدليل بنجاح'
+                          : (repo.errorMessage ?? 'تعذر إرسال الطلب'),
+                    ),
+                    backgroundColor:
+                        ok ? AppColors.primaryTeal : AppColors.dangerRed,
                   ),
                 );
               },
@@ -382,9 +405,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
               // Save & Cancel Buttons
               ElevatedButton.icon(
-                onPressed: _saveChanges,
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
-                label: const Text('حفظ التغييرات'),
+                onPressed: context.watch<DirectoryRepository>().isSubmitting
+                    ? null
+                    : _saveChanges,
+                icon: context.watch<DirectoryRepository>().isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.check_circle_outline_rounded, size: 20),
+                label: Text(
+                  context.watch<DirectoryRepository>().isSubmitting
+                      ? 'جاري الحفظ...'
+                      : 'حفظ التغييرات',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryTeal,
                   foregroundColor: Colors.white,

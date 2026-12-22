@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../constants/app_colors.dart';
 import '../../models/admin_request.dart';
+import '../../services/auth_service.dart';
 import '../../services/directory_repository.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -13,6 +14,16 @@ class AdminDashboardScreen extends StatefulWidget {
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   int _selectedFilterTab = 0; // 0: Pending, 1: Approved, 2: Rejected, 3: All
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<DirectoryRepository>().loadAdminData();
+      }
+    });
+  }
 
   void _showSyndicateCardDialog(BuildContext context, AdminRequest request) {
     showDialog(
@@ -114,14 +125,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               child: const Text('إلغاء'),
             ),
             ElevatedButton(
-              onPressed: () {
-                if (nameController.text.trim().isNotEmpty) {
-                  repo.addSpecialty(nameController.text.trim(), emojiController.text.trim());
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تمت إضافة التخصص بنجاح إلى الدليل')),
-                  );
-                }
+              onPressed: () async {
+                final name = nameController.text.trim();
+                final emoji = emojiController.text.trim();
+                if (name.isEmpty) return;
+                final ok = await repo.addSpecialty(name, emoji);
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      ok
+                          ? 'تمت إضافة التخصص بنجاح إلى الدليل'
+                          : (repo.errorMessage ?? 'تعذر إضافة التخصص'),
+                    ),
+                  ),
+                );
               },
               child: const Text('إضافة التخصص'),
             ),
@@ -155,6 +174,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             tooltip: 'إدارة التخصصات الطبية',
             icon: const Icon(Icons.category_outlined),
             onPressed: () => _showAddSpecialtyDialog(context, repo),
+          ),
+          IconButton(
+            tooltip: 'تسجيل الخروج',
+            icon: const Icon(Icons.logout_rounded, color: AppColors.dangerRed),
+            onPressed: () async {
+              await context.read<AuthService>().logout();
+              if (context.mounted) {
+                Navigator.pop(context);
+              }
+            },
           ),
         ],
       ),
@@ -269,7 +298,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ],
                 ),
                 TextButton.icon(
-                  onPressed: () => setState(() {}),
+                  onPressed: () => repo.loadAdminData(),
                   icon: const Icon(Icons.refresh, size: 16),
                   label: const Text('تحديث', style: TextStyle(fontSize: 12)),
                 ),
@@ -278,7 +307,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             const SizedBox(height: 10),
 
             // Requests List
-            if (displayedRequests.isEmpty)
+            if (repo.isLoading && repo.allRequests.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: CircularProgressIndicator(color: AppColors.primaryTeal),
+                ),
+              )
+            else if (displayedRequests.isEmpty)
               Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 40),
@@ -514,12 +550,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        repo.approveRequest(req.id);
+                      onPressed: () async {
+                        final ok = await repo.approveRequest(req.id);
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('تم اعتماد د. ${req.doctorName} ونشره فوراً في الدليل العام'),
-                            backgroundColor: AppColors.successGreen,
+                            content: Text(
+                              ok
+                                  ? 'تم اعتماد د. ${req.doctorName} ونشره فوراً في الدليل العام'
+                                  : (repo.errorMessage ?? 'تعذر اعتماد الطلب'),
+                            ),
+                            backgroundColor:
+                                ok ? AppColors.successGreen : AppColors.dangerRed,
                           ),
                         );
                       },
@@ -535,11 +577,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        repo.rejectRequest(req.id);
+                      onPressed: () async {
+                        final ok = await repo.rejectRequest(req.id);
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('تم رفض طلب د. ${req.doctorName}'),
+                            content: Text(
+                              ok
+                                  ? 'تم رفض طلب د. ${req.doctorName}'
+                                  : (repo.errorMessage ?? 'تعذر رفض الطلب'),
+                            ),
                             backgroundColor: AppColors.dangerRed,
                           ),
                         );

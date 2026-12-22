@@ -1,13 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../constants/app_colors.dart';
 import '../../models/doctor.dart';
+import '../../services/directory_repository.dart';
 import '../../services/launcher_helper.dart';
 import '../common/widgets/status_badge.dart';
 
-class DoctorProfileScreen extends StatelessWidget {
+class DoctorProfileScreen extends StatefulWidget {
   final Doctor doctor;
 
   const DoctorProfileScreen({super.key, required this.doctor});
+
+  @override
+  State<DoctorProfileScreen> createState() => _DoctorProfileScreenState();
+}
+
+class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
+  Doctor get doctor => widget.doctor;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<DirectoryRepository>().trackMetric(doctor.id, 'profile_views');
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +132,10 @@ class DoctorProfileScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => LauncherHelper.makePhoneCall(context, doctor.phone),
+                    onPressed: () {
+                      context.read<DirectoryRepository>().trackMetric(doctor.id, 'direct_calls');
+                      LauncherHelper.makePhoneCall(context, doctor.phone);
+                    },
                     icon: const Icon(Icons.phone_in_talk_rounded, size: 20),
                     label: const Text('اتصال بالعيادة'),
                     style: ElevatedButton.styleFrom(
@@ -126,11 +148,14 @@ class DoctorProfileScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => LauncherHelper.openWhatsApp(
-                      context,
-                      doctor.whatsapp,
-                      message: 'مرحباً د. ${doctor.name}، أود الاستفسار عن مواعيد الكشف.',
-                    ),
+                    onPressed: () {
+                      context.read<DirectoryRepository>().trackMetric(doctor.id, 'whatsapp_chats');
+                      LauncherHelper.openWhatsApp(
+                        context,
+                        doctor.whatsapp,
+                        message: 'مرحباً د. ${doctor.name}، أود الاستفسار عن مواعيد الكشف.',
+                      );
+                    },
                     icon: const Icon(Icons.chat_bubble_rounded, size: 20),
                     label: const Text('مراسلة واتساب'),
                     style: ElevatedButton.styleFrom(

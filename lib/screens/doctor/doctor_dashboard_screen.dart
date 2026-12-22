@@ -16,9 +16,19 @@ class DoctorDashboardScreen extends StatelessWidget {
     final auth = context.watch<AuthService>();
     final repo = context.watch<DirectoryRepository>();
 
-    // Get current doctor or fallback to demo doc_6
     final doctorId = auth.currentDoctorId ?? 'doc_6';
-    final doctor = repo.getDoctorById(doctorId) ?? repo.approvedDoctors.first;
+    final doctor = repo.getDoctorById(doctorId) ??
+        (repo.approvedDoctors.isNotEmpty ? repo.approvedDoctors.first : null);
+
+    if (doctor == null) {
+      return Scaffold(
+        backgroundColor: AppColors.canvas,
+        appBar: AppBar(title: const Text('لوحة تحكم الطبيب')),
+        body: const Center(
+          child: CircularProgressIndicator(color: AppColors.primaryTeal),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -27,10 +37,16 @@ class DoctorDashboardScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('تم تحديث البيانات')),
+            onPressed: () async {
+              await repo.loadDoctorForDashboard(
+                doctorId: auth.currentDoctorId,
+                userId: auth.currentUserId,
               );
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تم تحديث البيانات')),
+                );
+              }
             },
           ),
         ],
@@ -189,7 +205,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _buildStatCard(
                     title: 'زيارة للملف',
-                    value: '1,420',
+                    value: '${doctor.profileViews}',
                     change: '+18%',
                     icon: Icons.remove_red_eye_outlined,
                     color: AppColors.secondaryBlue,
@@ -199,7 +215,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _buildStatCard(
                     title: 'اتصال مباشر',
-                    value: '312',
+                    value: '${doctor.directCalls}',
                     change: '+24%',
                     icon: Icons.phone_in_talk_outlined,
                     color: AppColors.primaryTeal,
@@ -209,7 +225,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                 Expanded(
                   child: _buildStatCard(
                     title: 'محادثة واتساب',
-                    value: '184',
+                    value: '${doctor.whatsappChats}',
                     change: '+9%',
                     icon: Icons.chat_outlined,
                     color: AppColors.successGreen,
@@ -352,11 +368,16 @@ class DoctorDashboardScreen extends StatelessWidget {
                 title: const Text('تفعيل إجازة عيادة مؤقتة (تنويه للمرضى)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 value: doctor.isVacation,
                 activeThumbColor: AppColors.warningAmber,
-                onChanged: (_) {
-                  repo.toggleDoctorVacation(doctor.id);
+                onChanged: (_) async {
+                  final ok = await repo.toggleDoctorVacation(doctor.id);
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(doctor.isVacation ? 'تم إلغاء وضع الإجازة' : 'تم تفعيل وضع إجازة العيادة'),
+                      content: Text(
+                        ok
+                            ? (doctor.isVacation ? 'تم تفعيل وضع إجازة العيادة' : 'تم إلغاء وضع الإجازة')
+                            : (repo.errorMessage ?? 'تعذر تحديث حالة الإجازة'),
+                      ),
                     ),
                   );
                 },
@@ -409,9 +430,11 @@ class DoctorDashboardScreen extends StatelessWidget {
 
             // Logout
             OutlinedButton.icon(
-              onPressed: () {
-                auth.logout();
-                Navigator.pop(context);
+              onPressed: () async {
+                await auth.logout();
+                if (context.mounted) {
+                  Navigator.pop(context);
+                }
               },
               icon: const Icon(Icons.logout_rounded, size: 18, color: AppColors.dangerRed),
               label: const Text('تسجيل الخروج من الحساب', style: TextStyle(color: AppColors.dangerRed, fontWeight: FontWeight.bold)),

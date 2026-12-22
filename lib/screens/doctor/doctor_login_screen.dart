@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../constants/app_colors.dart';
 import '../../services/auth_service.dart';
+import '../../services/directory_repository.dart';
+import '../admin/admin_dashboard_screen.dart';
 import 'doctor_register_screen.dart';
 import 'doctor_dashboard_screen.dart';
 
-/// Screen for doctor authentication and navigation to the doctor dashboard.
+/// Screen for doctor and admin authentication.
 class DoctorLoginScreen extends StatefulWidget {
   const DoctorLoginScreen({super.key});
 
@@ -15,8 +17,8 @@ class DoctorLoginScreen extends StatefulWidget {
 
 class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _identifierController = TextEditingController(text: 'doctor@aswanmed.com');
-  final _passwordController = TextEditingController(text: '12345678');
+  final _identifierController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe = true;
 
@@ -27,10 +29,38 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    if (_formKey.currentState!.validate()) {
-      final auth = context.read<AuthService>();
-      auth.loginDoctor(_identifierController.text, _passwordController.text);
+  Future<void> _handleLogin() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final auth = context.read<AuthService>();
+    final repo = context.read<DirectoryRepository>();
+    final ok = await auth.login(
+      _identifierController.text.trim(),
+      _passwordController.text,
+    );
+
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage ?? 'تعذر تسجيل الدخول'),
+          backgroundColor: AppColors.dangerRed,
+        ),
+      );
+      return;
+    }
+
+    if (auth.isAdmin) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
+      );
+    } else {
+      await repo.loadDoctorForDashboard(
+        doctorId: auth.currentDoctorId,
+        userId: auth.currentUserId,
+      );
+      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const DoctorDashboardScreen()),
@@ -40,6 +70,8 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isLoading = context.watch<AuthService>().isLoading;
+
     return Scaffold(
       backgroundColor: AppColors.canvas,
       appBar: AppBar(
@@ -194,9 +226,18 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                       ),
                       const SizedBox(height: 16),
                       ElevatedButton.icon(
-                        onPressed: _handleLogin,
-                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: const Text('تسجيل الدخول'),
+                        onPressed: isLoading ? null : _handleLogin,
+                        icon: isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.arrow_back_rounded, size: 18),
+                        label: Text(isLoading ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'),
                         style: ElevatedButton.styleFrom(
                           minimumSize: const Size(double.infinity, 50),
                         ),

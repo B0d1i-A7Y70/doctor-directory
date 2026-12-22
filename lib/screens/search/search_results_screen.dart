@@ -380,7 +380,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => LauncherHelper.makePhoneCall(context, doctor.phone),
+                    onPressed: () {
+                      context.read<DirectoryRepository>().trackMetric(doctor.id, 'direct_calls');
+                      LauncherHelper.makePhoneCall(context, doctor.phone);
+                    },
                     icon: const Icon(Icons.phone_in_talk, size: 18),
                     label: const Text('اتصال'),
                     style: ElevatedButton.styleFrom(

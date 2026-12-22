@@ -137,6 +137,24 @@ class SupabaseDataService {
     return Doctor.fromJson(Map<String, dynamic>.from(row));
   }
 
+  Future<Doctor?> fetchDoctorById(String doctorId) async {
+    final client = _requireClient();
+    final row = await client
+        .from('doctors')
+        .select()
+        .eq('id', doctorId)
+        .maybeSingle();
+    if (row == null) return null;
+    return Doctor.fromJson(Map<String, dynamic>.from(row));
+  }
+
+  Future<void> linkDoctorUserId(String doctorId, String userId) async {
+    final client = _requireClient();
+    await client
+        .from('doctors')
+        .update({'user_id': userId}).eq('id', doctorId);
+  }
+
   Future<void> updateDoctorProfile(
     String doctorId, {
     required String phone,

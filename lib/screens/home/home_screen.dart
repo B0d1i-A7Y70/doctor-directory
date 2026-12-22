@@ -8,6 +8,7 @@ import '../common/widgets/emergency_banner.dart';
 import '../search/search_results_screen.dart';
 import '../doctor/doctor_login_screen.dart';
 import '../doctor/doctor_dashboard_screen.dart';
+import '../admin/admin_dashboard_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -58,7 +59,12 @@ class _HomeScreenState extends State<HomeScreen> {
             child: const Icon(Icons.person_outline_rounded, color: AppColors.primaryTeal, size: 20),
           ),
           onPressed: () {
-            if (auth.isDoctor) {
+            if (auth.isAdmin) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AdminDashboardScreen()),
+              );
+            } else if (auth.isDoctor) {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const DoctorDashboardScreen()),
@@ -167,9 +173,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeTab(DirectoryRepository repo) {
     final doctors = repo.searchDoctors(specialty: _selectedSpecialty);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
+    return RefreshIndicator(
+      color: AppColors.primaryTeal,
+      onRefresh: repo.loadDirectory,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Search & Filter Bar
@@ -326,7 +336,33 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 14),
 
           // Available Doctors List
-          if (doctors.isEmpty)
+          if (repo.isLoading && repo.approvedDoctors.isEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: CircularProgressIndicator(color: AppColors.primaryTeal),
+              ),
+            )
+          else if (repo.errorMessage != null && repo.approvedDoctors.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Column(
+                  children: [
+                    const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.textMuted),
+                    const SizedBox(height: 12),
+                    Text(repo.errorMessage!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: repo.loadDirectory,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('إعادة المحاولة'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (doctors.isEmpty)
             Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 40),
@@ -346,6 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const EmergencyBanner(),
         ],
       ),
+    ),
     );
   }
 

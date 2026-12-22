@@ -32,21 +32,33 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
     super.dispose();
   }
 
-  void _handleSubmit() {
-    if (_formKey.currentState!.validate()) {
-      final repo = context.read<DirectoryRepository>();
-      repo.submitDoctorRegistration(
-        name: _nameController.text.trim(),
-        specialty: _selectedSpecialty,
-        clinicName: _clinicController.text.trim(),
-        phone: _phoneController.text.trim(),
-        whatsapp: _phoneController.text.trim(),
-        address: _addressController.text.trim(),
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
+  Future<void> _handleSubmit() async {
+    if (!_formKey.currentState!.validate()) return;
 
-      showDialog(
+    final repo = context.read<DirectoryRepository>();
+    final ok = await repo.submitDoctorRegistration(
+      name: _nameController.text.trim(),
+      specialty: _selectedSpecialty,
+      clinicName: _clinicController.text.trim(),
+      phone: _phoneController.text.trim(),
+      whatsapp: _phoneController.text.trim(),
+      address: _addressController.text.trim(),
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
+
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(repo.errorMessage ?? 'تعذر إرسال الطلب'),
+          backgroundColor: AppColors.dangerRed,
+        ),
+      );
+      return;
+    }
+
+    showDialog(
         context: context,
         barrierDismissible: false,
         builder: (context) {
@@ -74,7 +86,6 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
           );
         },
       );
-    }
   }
 
   @override
@@ -302,9 +313,18 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
 
               // Submit Button
               ElevatedButton.icon(
-                onPressed: _handleSubmit,
-                icon: const Icon(Icons.send_rounded, size: 18),
-                label: const Text('إرسال طلب التسجيل'),
+                onPressed: repo.isSubmitting ? null : _handleSubmit,
+                icon: repo.isSubmitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.send_rounded, size: 18),
+                label: Text(repo.isSubmitting ? 'جاري إرسال الطلب...' : 'إرسال طلب التسجيل'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primaryTeal,
                   foregroundColor: Colors.white,

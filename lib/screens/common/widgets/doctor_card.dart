@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../constants/app_colors.dart';
 import '../../../models/doctor.dart';
+import '../../../services/directory_repository.dart';
 import '../../../services/launcher_helper.dart';
 import '../../doctor/doctor_profile_screen.dart';
 import 'status_badge.dart';
@@ -216,7 +218,10 @@ class DoctorCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () => LauncherHelper.makePhoneCall(context, doctor.phone),
+                      onPressed: () {
+                        context.read<DirectoryRepository>().trackMetric(doctor.id, 'direct_calls');
+                        LauncherHelper.makePhoneCall(context, doctor.phone);
+                      },
                       icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
                       label: const Text('اتصال'),
                       style: ElevatedButton.styleFrom(
@@ -232,11 +237,14 @@ class DoctorCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: () => LauncherHelper.openWhatsApp(
-                        context,
-                        doctor.whatsapp,
-                        message: 'مرحباً د. ${doctor.name}، أود الاستفسار بخصوص مواعيد العيادة.',
-                      ),
+                      onPressed: () {
+                        context.read<DirectoryRepository>().trackMetric(doctor.id, 'whatsapp_chats');
+                        LauncherHelper.openWhatsApp(
+                          context,
+                          doctor.whatsapp,
+                          message: 'مرحباً د. ${doctor.name}، أود الاستفسار بخصوص مواعيد العيادة.',
+                        );
+                      },
                       icon: const Icon(Icons.chat_bubble_rounded, size: 18, color: AppColors.successGreen),
                       label: const Text(
                         'واتساب',
