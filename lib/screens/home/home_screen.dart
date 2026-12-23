@@ -90,25 +90,29 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                Text(
-                  'دليل أطباء أسوان',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                ),
-                Text(
-                  'أسوان • دليل مجتمعي مباشر ومجاني',
-                  style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
-                ),
-              ],
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: const [
+                  Text(
+                    'دليل أطباء أسوان',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  ),
+                  Text(
+                    'أسوان • دليل مجتمعي مباشر ومجاني',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            margin: const EdgeInsetsDirectional.only(end: 10, top: 12, bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.successGreenLight,
               borderRadius: BorderRadius.circular(20),

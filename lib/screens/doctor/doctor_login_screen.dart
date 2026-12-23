@@ -158,12 +158,18 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text('البريد الإلكتروني أو رقم الهاتف', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          Text('مسجل لدى النقابة أو الدليل', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
-                        ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: const [
+                            Text('البريد الإلكتروني أو رقم الهاتف', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            Text('مسجل لدى النقابة أو الدليل', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 8),
                       TextFormField(
@@ -205,24 +211,42 @@ class _DoctorLoginScreenState extends State<DoctorLoginScreen> {
                         validator: (value) => value!.length < 6 ? 'كلمة المرور يجب أن لا تقل عن 6 أحرف' : null,
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Checkbox(
-                            value: _rememberMe,
-                            activeColor: AppColors.primaryTeal,
-                            onChanged: (val) => setState(() => _rememberMe = val ?? true),
-                          ),
-                          const Text('تذكرني على هذا الجهاز', style: TextStyle(fontSize: 12.5)),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('يرجى التواصل مع إدارة الدليل لإعادة تعيين كلمة المرور')),
-                              );
-                            },
-                            child: const Text('نسيت كلمة المرور؟', style: TextStyle(fontSize: 12, color: AppColors.secondaryBlue)),
-                          ),
-                        ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Checkbox(
+                                  value: _rememberMe,
+                                  activeColor: AppColors.primaryTeal,
+                                  visualDensity: VisualDensity.compact,
+                                  onChanged: (val) => setState(() => _rememberMe = val ?? true),
+                                ),
+                                const Flexible(
+                                  child: Text('تذكرني على هذا الجهاز', style: TextStyle(fontSize: 12.5)),
+                                ),
+                              ],
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                              ),
+                              onPressed: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('يرجى التواصل مع إدارة الدليل لإعادة تعيين كلمة المرور')),
+                                );
+                              },
+                              child: const Text('نسيت كلمة المرور؟', style: TextStyle(fontSize: 12, color: AppColors.secondaryBlue)),
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 16),
                       ElevatedButton.icon(
