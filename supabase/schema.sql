@@ -15,7 +15,8 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
--- Automatically create a profile row when a new user signs up via Supabase Auth
+-- Automatically create a profile row when a new user signs up via Supabase Auth.
+-- Always assign 'doctor' role; admin promotion must happen server-side only.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -27,7 +28,7 @@ begin
   values (
     new.id,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data->>'role', 'doctor')
+    'doctor'
   )
   on conflict (id) do nothing;
   return new;
@@ -40,8 +41,9 @@ create trigger on_auth_user_created
   for each row execute function public.handle_new_user();
 
 -- Backfill profiles for any auth.users created before schema.sql was applied
+-- (defaults to 'doctor' unless explicitly promoted in public.profiles).
 insert into public.profiles (id, email, role)
-select id, coalesce(email, ''), coalesce(raw_user_meta_data->>'role', 'doctor')
+select id, coalesce(email, ''), 'doctor'
 from auth.users
 on conflict (id) do nothing;
 
@@ -141,6 +143,42 @@ create trigger trg_doctors_updated_at
   before update on public.doctors
   for each row execute function public.set_updated_at();
 
+-- Prevent non-admin users from self-approving or altering protected columns
+create or replace function public.protect_doctor_protected_columns()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  -- Allow server-side / SQL Editor migrations (auth.uid() is null) and admins
+  if auth.uid() is not null and not public.is_admin() then
+    if new.status is distinct from old.status then
+      raise exception 'Only admins can change doctor approval status';
+    end if;
+    if new.is_verified is distinct from old.is_verified then
+      raise exception 'Only admins can change doctor verification flag';
+    end if;
+    if new.user_id is distinct from old.user_id then
+      raise exception 'Cannot reassign doctor user_id directly';
+    end if;
+    if new.rating is distinct from old.rating
+       or new.reviews_count is distinct from old.reviews_count
+       or new.profile_views is distinct from old.profile_views
+       or new.direct_calls is distinct from old.direct_calls
+       or new.whatsapp_chats is distinct from old.whatsapp_chats then
+      raise exception 'Cannot modify rating or metric counters directly';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_doctors_protect_columns on public.doctors;
+create trigger trg_doctors_protect_columns
+  before update on public.doctors
+  for each row execute function public.protect_doctor_protected_columns();
+
 -- ----------------------------------------------------------------------------
 -- 5. ADMIN REQUESTS (new registrations & sensitive profile update requests)
 -- ----------------------------------------------------------------------------
@@ -195,6 +233,44 @@ $$;
 
 grant execute on function public.increment_doctor_metric(text, text) to anon, authenticated;
 
+-- Safely link a seeded/unlinked doctor row to the authenticated user whose
+-- verified auth.users email matches doctors.email (only when user_id is null).
+create or replace function public.link_my_doctor_profile()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text;
+  v_doctor_id text;
+begin
+  if v_uid is null then
+    return null;
+  end if;
+
+  select email into v_email
+  from auth.users
+  where id = v_uid;
+
+  if v_email is null or v_email = '' then
+    return null;
+  end if;
+
+  update public.doctors
+  set user_id = v_uid
+  where user_id is null
+    and lower(email) = lower(v_email)
+  returning id into v_doctor_id;
+
+  return v_doctor_id;
+end;
+$$;
+
+revoke all on function public.link_my_doctor_profile() from public, anon;
+grant execute on function public.link_my_doctor_profile() to authenticated;
+
 -- ----------------------------------------------------------------------------
 -- 7. ROW LEVEL SECURITY (RLS) POLICIES
 -- ----------------------------------------------------------------------------
@@ -209,6 +285,22 @@ drop policy if exists "Users read own profile" on public.profiles;
 create policy "Users read own profile"
   on public.profiles for select
   using (auth.uid() = id or public.is_admin());
+
+drop policy if exists "Only admins insert profiles" on public.profiles;
+create policy "Only admins insert profiles"
+  on public.profiles for insert
+  with check (public.is_admin());
+
+drop policy if exists "Only admins update profiles" on public.profiles;
+create policy "Only admins update profiles"
+  on public.profiles for update
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Only admins delete profiles" on public.profiles;
+create policy "Only admins delete profiles"
+  on public.profiles for delete
+  using (public.is_admin());
 
 -- SPECIALTIES (Public read, Admin write)
 drop policy if exists "Public read specialties" on public.specialties;
@@ -279,15 +371,19 @@ drop policy if exists "Insert registration or update request" on public.admin_re
 create policy "Insert registration or update request"
   on public.admin_requests for insert
   with check (
-    status = 'pending'
-    and (
-      type = 'new_registration'
-      or exists (
-        select 1 from public.doctors d
-        where d.id = admin_requests.doctor_id and d.user_id = auth.uid()
+    (
+      status = 'pending'
+      and reviewed_by is null
+      and reviewed_at is null
+      and (
+        type = 'new_registration'
+        or exists (
+          select 1 from public.doctors d
+          where d.id = admin_requests.doctor_id and d.user_id = auth.uid()
+        )
       )
-      or public.is_admin()
     )
+    or public.is_admin()
   );
 
 drop policy if exists "Admin updates requests" on public.admin_requests;

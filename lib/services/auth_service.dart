@@ -66,7 +66,13 @@ class AuthService extends ChangeNotifier {
         _currentDoctorId = null;
       } else {
         _role = UserRole.doctor;
-        final doc = await _dataService.fetchDoctorByUserId(user.id);
+        var doc = await _dataService.fetchDoctorByUserId(user.id);
+        if (doc == null) {
+          final linkedId = await _dataService.linkMyDoctorProfile();
+          if (linkedId != null) {
+            doc = await _dataService.fetchDoctorById(linkedId);
+          }
+        }
         _currentDoctorId = doc?.id;
       }
       notifyListeners();
@@ -116,13 +122,13 @@ class AuthService extends ChangeNotifier {
       } else {
         _role = UserRole.doctor;
         var doc = await _dataService.fetchDoctorByUserId(user.id);
-        if (doc == null && _currentUserEmail != null) {
-          doc = await _dataService.fetchDoctorByEmail(_currentUserEmail!);
-          if (doc != null) {
-            try {
-              await _dataService.linkDoctorUserId(doc.id, user.id);
-            } catch (_) {}
-          }
+        if (doc == null) {
+          try {
+            final linkedId = await _dataService.linkMyDoctorProfile();
+            if (linkedId != null) {
+              doc = await _dataService.fetchDoctorById(linkedId);
+            }
+          } catch (_) {}
         }
         _currentDoctorId = doc?.id;
       }

@@ -148,11 +148,10 @@ class SupabaseDataService {
     return Doctor.fromJson(Map<String, dynamic>.from(row));
   }
 
-  Future<void> linkDoctorUserId(String doctorId, String userId) async {
+  Future<String?> linkMyDoctorProfile() async {
     final client = _requireClient();
-    await client
-        .from('doctors')
-        .update({'user_id': userId}).eq('id', doctorId);
+    final res = await client.rpc('link_my_doctor_profile');
+    return res?.toString();
   }
 
   Future<void> updateDoctorProfile(
@@ -165,22 +164,38 @@ class SupabaseDataService {
     required String eveningHours,
   }) async {
     final client = _requireClient();
-    await client.from('doctors').update({
-      'phone': phone,
-      'whatsapp': whatsapp,
-      'landline': landline,
-      'address': address,
-      'working_hours_morning': morningHours,
-      'working_hours_evening': eveningHours,
-    }).eq('id', doctorId);
+    final updated = await client
+        .from('doctors')
+        .update({
+          'phone': phone,
+          'whatsapp': whatsapp,
+          'landline': landline,
+          'address': address,
+          'working_hours_morning': morningHours,
+          'working_hours_evening': eveningHours,
+        })
+        .eq('id', doctorId)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('تعذر تحديث بيانات الطبيب (لا توجد صلاحية أو السجل غير موجود).');
+    }
   }
 
   Future<void> toggleDoctorVacation(String doctorId, bool isVacation) async {
     final client = _requireClient();
-    await client.from('doctors').update({
-      'is_vacation': isVacation,
-      if (isVacation) 'is_open_now': false,
-    }).eq('id', doctorId);
+    final updated = await client
+        .from('doctors')
+        .update({
+          'is_vacation': isVacation,
+          if (isVacation) 'is_open_now': false,
+        })
+        .eq('id', doctorId)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('تعذر تحديث حالة الإجازة (لا توجد صلاحية أو السجل غير موجود).');
+    }
   }
 
   Future<void> incrementMetric(String doctorId, String metric) async {
@@ -226,10 +241,18 @@ class SupabaseDataService {
     required String newDetails,
   }) async {
     final client = _requireClient();
-    await client.from('doctors').update({
-      'sensitive_update_pending': true,
-      'pending_address_update': newDetails,
-    }).eq('id', doctor.id);
+    final updated = await client
+        .from('doctors')
+        .update({
+          'sensitive_update_pending': true,
+          'pending_address_update': newDetails,
+        })
+        .eq('id', doctor.id)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('تعذر إرسال طلب التعديل (لا توجد صلاحية على السجل).');
+    }
 
     await client.from('admin_requests').insert({
       'doctor_id': doctor.id,
@@ -251,11 +274,19 @@ class SupabaseDataService {
 
   Future<void> approveRequest(AdminRequest request) async {
     final client = _requireClient();
-    await client.from('admin_requests').update({
-      'status': 'approved',
-      'reviewed_by': currentUser?.id,
-      'reviewed_at': DateTime.now().toIso8601String(),
-    }).eq('id', request.id);
+    final updatedReq = await client
+        .from('admin_requests')
+        .update({
+          'status': 'approved',
+          'reviewed_by': currentUser?.id,
+          'reviewed_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', request.id)
+        .select('id')
+        .maybeSingle();
+    if (updatedReq == null) {
+      throw StateError('تعذر اعتماد الطلب (يتطلب صلاحيات أدمن).');
+    }
 
     if (request.type == RequestType.newRegistration) {
       await client.from('doctors').update({
@@ -273,11 +304,19 @@ class SupabaseDataService {
 
   Future<void> rejectRequest(AdminRequest request) async {
     final client = _requireClient();
-    await client.from('admin_requests').update({
-      'status': 'rejected',
-      'reviewed_by': currentUser?.id,
-      'reviewed_at': DateTime.now().toIso8601String(),
-    }).eq('id', request.id);
+    final updatedReq = await client
+        .from('admin_requests')
+        .update({
+          'status': 'rejected',
+          'reviewed_by': currentUser?.id,
+          'reviewed_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', request.id)
+        .select('id')
+        .maybeSingle();
+    if (updatedReq == null) {
+      throw StateError('تعذر رفض الطلب (يتطلب صلاحيات أدمن).');
+    }
 
     if (request.type == RequestType.newRegistration) {
       await client.from('doctors').update({
