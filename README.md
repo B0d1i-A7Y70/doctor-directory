@@ -26,17 +26,34 @@
 
 ## ✨ المميزات حسب دور المستخدم (Features by Role)
 * **الزائر / المريض (بدون تسجيل دخول)**:
-  * تصفح الأطباء المعتمدين حسب التخصص أو منطقة أسوان (`HomeScreen`, `SearchResultsScreen`).
-  * تصفية النتائج حسب التخصص، المنطقة، وحالة التواجد (`مفتوح الآن`).
-  * عرض الملف التفصيلي للطبيب (`DoctorProfileScreen`) والاتصال المباشر أو المراسلة عبر واتساب أو فتح الموقع على الخرائط، مع تتبع آمن للإحصائيات عبر دالة RPC (`increment_doctor_metric`).
+  * تصفح الأطباء المعتمدين حسب التخصص أو منطقة أسوان (`HomeScreen`, `SearchResultsScreen`) مع عدادات ديناميكية حقيقية لعدد الأطباء المتاحين.
+  * تصفية النتائج حسب التخصص، المنطقة، وحالة التواجد (`isCurrentlyOpen`: حساب تلقائي لحالة **"مفتوح الآن"** من الوقت واليوم الحاليين وجدول العمل وحالة الإجازة).
+  * عرض الملف التفصيلي للطبيب (`DoctorProfileScreen`)، ومشاركة بيانات الطبيب بنسخها إلى الحافظة (`Clipboard`)، والاتصال المباشر أو مراسلة واتساب أو فتح الموقع على الخرائط، مع تتبع آمن للإحصائيات عبر دالة RPC (`increment_doctor_metric`).
 * **الطبيب (Supabase Auth - `doctor`)**:
-  * تسجيل الدخول بحساب موثق (`DoctorLoginScreen`) أو إرسال طلب انضمام جديد (`DoctorRegisterScreen`) ينشئ حساباً في `auth.users` وسجلاً معلقاً في `doctors` و `admin_requests`.
+  * تسجيل الدخول بحساب موثق (`DoctorLoginScreen`) أو إرسال طلب انضمام جديد (`DoctorRegisterScreen`) ينشئ حساباً في `auth.users` وسجلاً معلقاً في `doctors` و `admin_requests` مع إمكانية إرفاق صورة كارنيه النقابة.
+  * ربط آمن لحسابات الأطباء المبدئية عند تسجيل الدخول عبر دالة `link_my_doctor_profile()`.
   * متابعة إحصائيات العيادة الحقيقية (`profile_views`, `direct_calls`, `whatsapp_chats`) في `DoctorDashboardScreen`.
-  * تحديث بيانات التواصل وساعات العمل مباشرة (`EditProfileScreen`)، وتبديل حالة الإجازة، وإرسال طلبات تعديل البيانات الحساسة للإدارة.
+  * رفع وتحديث الصورة الشخصية (`doctor-photos`) وصورة كارنيه النقابة (`syndicate-cards`) عبر `image_picker` و Supabase Storage، وتعديل بيانات التواصل وساعات العمل، وتبديل حالة الإجازة مع إعادة حساب `isCurrentlyOpen` تلقائياً، وإرسال طلبات تعديل البيانات الحساسة للإدارة.
 * **الإدارة (Supabase Auth - `admin`)**:
   * تسجيل الدخول بنفس بوابة الدخول مع توجيه تلقائي حسب `public.profiles.role` إلى `AdminDashboardScreen`.
-  * مراجعة طلبات التسجيل الجديدة وطلبات تعديل البيانات، والموافقة أو الرفض مع تحديث فوري في قاعدة البيانات.
-  * إضافة وإدارة التخصصات الطبية في الدليل.
+  * مراجعة طلبات التسجيل الجديدة وطلبات تعديل البيانات، ومعاينة صورة كارنيه النقابة عبر رابط موقّع مؤقت (`createSignedUrl`)، والموافقة أو الرفض مع تحديث فوري في قاعدة البيانات.
+  * إضافة التخصصات الطبية وحذفها مع نافذة تأكيد وتحذير واضح بعدد وأسماء الأطباء المرتبطين بالتخصص قبل الحذف.
+
+---
+
+## 📸 لقطات من التطبيق (Screenshots)
+
+| الشاشة الرئيسية (`HomeScreen`) | نتائج البحث والتصفية (`SearchResultsScreen`) | الملف التعريفي للطبيب (`DoctorProfileScreen`) |
+| :---: | :---: | :---: |
+| ![HomeScreen](image/HomeScreen.jpeg) | ![SearchResultsScreen](image/SearchResultsScreen.jpeg) | ![DoctorProfileScreen](image/Doctor%20Profile%20Screen.jpeg) |
+
+| دخول الأطباء والإدارة (`DoctorLoginScreen`) | دخول الأطباء - نموذج الدخول | تسجيل طبيب جديد (`DoctorRegisterScreen`) |
+| :---: | :---: | :---: |
+| ![DoctorLoginScreen](image/DoctorLoginScreen.jpeg) | ![DoctorLoginForm](image/Doctor%20Login%20Screen.jpeg) | ![DoctorRegisterScreen](image/DoctorRegisterScreen.jpeg) |
+
+| لوحة تحكم الطبيب (`DoctorDashboardScreen`) | تعديل ملف العيادة (`EditProfileScreen`) | لوحة تحكم الأدمن (`AdminDashboardScreen`) |
+| :---: | :---: | :---: |
+| ![DoctorDashboardScreen](image/DoctorDashboardScreen.jpeg) | ![EditProfileScreen](image/Edit%20Profile%20Screen.jpeg) | ![AdminDashboardScreen](image/AdminDashboardScreen.jpeg) |
 
 ---
 
@@ -48,28 +65,29 @@
   - **كهرماني التدقيق والانتظار (Amber)**: `#F59E0B`
   - **أحمر الطوارئ والرفض (Red)**: `#DC2626`
   - **الخلفية والأرضيات (Canvas)**: `#F8FAFC`
-* **الخطوط واللغة**: `Cairo` و `Tajawal` عبر `google_fonts` مع دعم كامل للغة العربية (RTL `ar_EG`).
+* **الخطوط واللغة**: `Cairo` و `Tajawal` عبر `google_fonts` مع دعم كامل للغة العربية (RTL `ar_EG`) وتصميم متجاوب خالٍ من مشاكل الـ Overflow على الشاشات الضيقة (`360dp`).
 
 ---
 
 ## 🗄️ البنية الخلفية وقاعدة البيانات (Supabase Backend & Architecture)
 تم ربط التطبيق بـ **Supabase** (PostgreSQL + Auth + Storage + RPC) مع فصل كامل للطبقات:
-* **طبقة البيانات (`SupabaseDataService`)**: تتعامل مع Supabase Auth، وجداول PostgreSQL، ودالة `increment_doctor_metric`.
-* **طبقة إدارة الحالة (`Provider`)**: `AuthService` (جلسة المستخدم والدور) و `DirectoryRepository` (البيانات، البحث، والعمليات غير المتزامنة مع حالات التحميل والخطأ).
-* **طبقة التهيئة الآمنة (`SupabaseConfig`)**: تقرأ `SUPABASE_URL` و `SUPABASE_ANON_KEY` عبر `--dart-define-from-file=.env` دون تخزين أي مفاتيح سرية في الكود.
-* **جداول قاعدة البيانات (`supabase/schema.sql`)**:
-  - `public.profiles`: ربط `auth.users` بدور المستخدم (`doctor` / `admin`) مع Trigger تلقائي `handle_new_user`.
+* **طبقة البيانات (`SupabaseDataService`)**: تتعامل مع Supabase Auth، وجداول PostgreSQL، ورفع الملفات إلى Storage، ودوال RPC (`increment_doctor_metric`, `link_my_doctor_profile`).
+* **طبقة إدارة الحالة (`Provider`)**: `AuthService` (جلسة المستخدم والدور) و `DirectoryRepository` (البيانات، البحث، رفع الصور، والعمليات غير المتزامنة مع التحقق من الصفوف المتأثرة وحالات التحميل والخطأ).
+* **طبقة التهيئة الآمنة (`SupabaseConfig`)**: تقرأ `SUPABASE_URL` و `SUPABASE_ANON_KEY` عبر `--dart-define-from-file=.env` دون تخزين أي مفاتيح سرية في الكود، وترفض تسجيل الدخول إذا لم تكن إعدادات Supabase مهيأة.
+* **جداول قاعدة البيانات والحماية (`supabase/schema.sql`)**:
+  - `public.profiles`: ربط `auth.users` بدور المستخدم (`doctor` / `admin`) مع Trigger تلقائي `handle_new_user` يفرض دور `'doctor'` افتراضياً.
   - `public.specialties` و `public.areas`: التخصصات الطبية ومناطق أسوان.
-  - `public.doctors`: بيانات الأطباء والعيادات، الحالة، الإجازة، والإحصائيات.
+  - `public.doctors`: بيانات الأطباء والعيادات، الحالة، الإجازة، والإحصائيات، مع Trigger `protect_doctor_protected_columns` لمنع التعديل غير المصرح به على `status` أو `is_verified` أو العدادات.
   - `public.admin_requests`: طلبات الانضمام وتعديل البيانات الحساسة.
   - **Row Level Security (RLS)**: سياسات حماية تتيح للعامة قراءة الأطباء المعتمدين فقط، وللطبيب تعديل ملفه فقط، وللأدمن صلاحيات المراجعة والاعتماد الكاملة.
-  - **Storage Buckets**: `doctor-photos` (عام) و `syndicate-cards` (خاص بالطبيب والإدارة).
+  - **Storage Buckets**: `doctor-photos` (قراءة عامة، رفع وتحديث لصاحب المجلد `auth.uid()`) و `syndicate-cards` (خاص لصاحب المجلد والأدمن فقط مع معاينة عبر `createSignedUrl`).
 
 ---
 
 ## 📦 الحزم المستخدمة (Packages Used)
 * `provider` — إدارة الحالة (State Management)
 * `supabase_flutter` — الاتصال بـ Supabase (PostgreSQL, Auth, Storage, RPC)
+* `image_picker` — اختيار الصور الشخصية وصور كارنيه النقابة لرفعها إلى Supabase Storage
 * `google_fonts` — خطوط Cairo و Tajawal
 * `url_launcher` — الاتصال الهاتفي، واتساب، وفتح خرائط Google
 * `intl` & `flutter_localizations` — دعم العربية (`ar_EG`) وتنسيق التواريخ
@@ -81,8 +99,9 @@
 
 ```text
 ├── .env.example                       # قالب متغيرات البيئة (بدون أسرار)
+├── image/                             # لقطات شاشة التطبيق النهائية
 ├── supabase/
-│   └── schema.sql                     # سكربت إنشاء الجداول، RLS، التريجرز، والبيانات الأولية
+│   └── schema.sql                     # سكربت إنشاء الجداول، RLS، التريجرز، Storage، والبيانات الأولية
 ├── admin_portal/                      # بوابة الإدارة الويب المستقلة (Phase 1/2)
 ├── docs/
 │   ├── Aswan_Doctor_Project_Documentation.pdf
@@ -95,11 +114,11 @@
     │   ├── app_colors.dart            # لوحة الألوان الرسمية
     │   └── app_theme.dart             # ثيم التطبيق والخطوط
     ├── models/
-    │   ├── doctor.dart                # نموذج الطبيب مع fromJson / toJson
+    │   ├── doctor.dart                # نموذج الطبيب مع fromJson / toJson و isCurrentlyOpen
     │   ├── specialty.dart             # نموذج التخصص مع fromJson / toJson
     │   └── admin_request.dart         # نموذج طلبات الإدارة مع fromJson / toJson
     ├── services/
-    │   ├── supabase_data_service.dart # طبقة الاتصال المباشر بـ Supabase
+    │   ├── supabase_data_service.dart # طبقة الاتصال المباشر بـ Supabase و Storage
     │   ├── directory_repository.dart  # مزود البيانات والبحث وعمليات CRUD
     │   ├── auth_service.dart          # المصادقة وإدارة الجلسات والأدوار
     │   └── launcher_helper.dart       # الاتصال الهاتفي، الواتساب، والخرائط
@@ -139,7 +158,7 @@ flutter pub get
    > **ملاحظة أمنية:** ملف `.env` مضاف إلى `.gitignore` ولا يتم رفعه أبداً إلى GitHub.
 
 ### 3. تجهيز قاعدة البيانات على Supabase
-نفّذ محتوى [`supabase/schema.sql`](supabase/schema.sql) داخل **Supabase SQL Editor** لإنشاء الجداول، سياسات RLS، الدوال، والبيانات الأولية.
+نفّذ محتوى [`supabase/schema.sql`](supabase/schema.sql) داخل **Supabase SQL Editor** لإنشاء الجداول، سياسات RLS، سياسات Storage، الدوال، والبيانات الأولية.
 
 ### 4. تشغيل التطبيق
 ```bash
@@ -166,4 +185,4 @@ flutter test
 
 ## 📝 ملاحظات الاختبار (Testing Notes)
 * **تأكيد البريد الإلكتروني وحد الإرسال (Supabase Auth Email Rate Limits)**: عند اختبار تسجيل حسابات أطباء جديدة بشكل متكرر، قد يفرض Supabase حد إرسال رسائل التأكيد. أثناء التطوير والاختبار، يُنصح بتعطيل **Confirm email** مؤقتاً من لوحة Supabase (`Authentication → Providers → Email`) لتسجيل الدخول المباشر فور إنشاء الحساب.
-* **التشغيل بدون `.env`**: إذا تم تشغيل التطبيق بدون تمرير `--dart-define-from-file=.env`، يقوم `SupabaseConfig` بتسجيل تحذير آمن وتشغيل التطبيق دون انهيار.
+* **التشغيل بدون `.env`**: إذا تم تشغيل التطبيق بدون تمرير `--dart-define-from-file=.env`، يقوم `SupabaseConfig` بتسجيل تحذير آمن وتشغيل واجهة الزائر دون انهيار، مع رفض محاولات تسجيل الدخول برسالة واضحة.
