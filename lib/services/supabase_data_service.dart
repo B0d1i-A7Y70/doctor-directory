@@ -182,13 +182,17 @@ class SupabaseDataService {
     }
   }
 
-  Future<void> toggleDoctorVacation(String doctorId, bool isVacation) async {
+  Future<void> toggleDoctorVacation(
+    String doctorId,
+    bool isVacation, {
+    required bool isOpenNow,
+  }) async {
     final client = _requireClient();
     final updated = await client
         .from('doctors')
         .update({
           'is_vacation': isVacation,
-          if (isVacation) 'is_open_now': false,
+          'is_open_now': isVacation ? false : isOpenNow,
         })
         .eq('id', doctorId)
         .select('id')

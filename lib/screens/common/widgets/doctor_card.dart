@@ -185,27 +185,6 @@ class DoctorCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Row(
-                          children: [
-                            const Icon(Icons.star_rounded, size: 16, color: Colors.amber),
-                            const SizedBox(width: 2),
-                            Text(
-                              '${doctor.rating}',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              ' (${doctor.reviewsCount})',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   ],

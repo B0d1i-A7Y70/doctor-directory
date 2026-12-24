@@ -433,15 +433,19 @@ class DirectoryRepository extends ChangeNotifier {
     final index = _doctors.indexWhere((d) => d.id == doctorId);
     if (index == -1) return false;
 
-    final nextVacation = !_doctors[index].isVacation;
+    final doc = _doctors[index];
+    final nextVacation = !doc.isVacation;
+    final nextOpenNow = nextVacation ? false : _computeIsOpenNow(doc);
     try {
       if (_dataService.isAvailable) {
-        await _dataService.toggleDoctorVacation(doctorId, nextVacation);
+        await _dataService.toggleDoctorVacation(
+          doctorId,
+          nextVacation,
+          isOpenNow: nextOpenNow,
+        );
       }
-      _doctors[index].isVacation = nextVacation;
-      if (nextVacation) {
-        _doctors[index].isOpenNow = false;
-      }
+      doc.isVacation = nextVacation;
+      doc.isOpenNow = nextOpenNow;
       notifyListeners();
       return true;
     } catch (e) {
@@ -449,6 +453,55 @@ class DirectoryRepository extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  /// Recalculates whether the clinic is currently open based on working days
+  /// and Arabic morning/evening working hour ranges when returning from vacation.
+  bool _computeIsOpenNow(Doctor doc) {
+    final now = DateTime.now();
+    if (now.weekday == DateTime.friday &&
+        (doc.workingDays.contains('عدا الجمعة') ||
+            !doc.workingDays.contains('الجمعة'))) {
+      return false;
+    }
+
+    final ranges = [
+      _parseHoursRange(doc.workingHoursMorning),
+      _parseHoursRange(doc.workingHoursEvening),
+    ].whereType<(int, int)>().toList();
+
+    if (ranges.isEmpty) return true;
+    final currentMinutes = now.hour * 60 + now.minute;
+    for (final (startMin, endMin) in ranges) {
+      if (currentMinutes >= startMin && currentMinutes <= endMin) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  (int, int)? _parseHoursRange(String text) {
+    if (text.contains('مغلق')) return null;
+    final matches =
+        RegExp(r'(\d{1,2}):(\d{2})\s*(ص|م|صباحاً|مساءً|ظهراً)?').allMatches(text).toList();
+    if (matches.length < 2) return null;
+
+    int toMinutes(RegExpMatch m, {String? fallbackPeriod}) {
+      var hour = int.tryParse(m.group(1) ?? '') ?? 0;
+      final minute = int.tryParse(m.group(2) ?? '') ?? 0;
+      final period = m.group(3) ?? fallbackPeriod ?? '';
+      final isPm = period == 'م' || period == 'مساءً' || period == 'ظهراً';
+      final isAm = period == 'ص' || period == 'صباحاً';
+      if (isPm && hour < 12) hour += 12;
+      if (isAm && hour == 12) hour = 0;
+      return hour * 60 + minute;
+    }
+
+    final firstPeriod = matches[0].group(3);
+    final start = toMinutes(matches[0]);
+    final end = toMinutes(matches[1], fallbackPeriod: firstPeriod);
+    if (end <= start) return null;
+    return (start, end);
   }
 
   Future<bool> requestSensitiveUpdate(String doctorId, String newDetails) async {

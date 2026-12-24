@@ -206,7 +206,6 @@ class DoctorDashboardScreen extends StatelessWidget {
                   child: _buildStatCard(
                     title: 'زيارة للملف',
                     value: '${doctor.profileViews}',
-                    change: '+18%',
                     icon: Icons.remove_red_eye_outlined,
                     color: AppColors.secondaryBlue,
                   ),
@@ -216,7 +215,6 @@ class DoctorDashboardScreen extends StatelessWidget {
                   child: _buildStatCard(
                     title: 'اتصال مباشر',
                     value: '${doctor.directCalls}',
-                    change: '+24%',
                     icon: Icons.phone_in_talk_outlined,
                     color: AppColors.primaryTeal,
                   ),
@@ -226,7 +224,6 @@ class DoctorDashboardScreen extends StatelessWidget {
                   child: _buildStatCard(
                     title: 'محادثة واتساب',
                     value: '${doctor.whatsappChats}',
-                    change: '+9%',
                     icon: Icons.chat_outlined,
                     color: AppColors.successGreen,
                   ),
@@ -454,7 +451,6 @@ class DoctorDashboardScreen extends StatelessWidget {
   Widget _buildStatCard({
     required String title,
     required String value,
-    required String change,
     required IconData icon,
     required Color color,
   }) {
@@ -478,11 +474,6 @@ class DoctorDashboardScreen extends StatelessWidget {
             title,
             style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
             textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            change,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.successGreen),
           ),
         ],
       ),

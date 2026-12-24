@@ -90,13 +90,11 @@ class AuthService extends ChangeNotifier {
 
     final trimmedEmail = email.trim();
     if (!_dataService.isAvailable) {
-      // Offline/unconfigured fallback for UI-only testing
-      _role = trimmedEmail.contains('admin') ? UserRole.admin : UserRole.doctor;
-      _currentDoctorId = _role == UserRole.doctor ? 'doc_6' : null;
-      _currentUserEmail = trimmedEmail;
+      _errorMessage =
+          'تعذر الاتصال بخدمة المصادقة. تأكد من تشغيل التطبيق بإعدادات Supabase (.env).';
       _isLoading = false;
       notifyListeners();
-      return true;
+      return false;
     }
 
     try {

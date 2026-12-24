@@ -251,11 +251,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             OutlinedButton.icon(
                               onPressed: () {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('تم تحديد صورة الملف الشخصي الجديدة')),
+                                  const SnackBar(
+                                    content: Text(
+                                      'رفع الصور غير مفعّل في هذا الإصدار؛ سيتم إتاحته عبر Supabase Storage لاحقاً.',
+                                    ),
+                                  ),
                                 );
                               },
                               icon: const Icon(Icons.photo_library_outlined, size: 16),
-                              label: const Text('تغيير الصورة', style: TextStyle(fontSize: 12)),
+                              label: const Text('تغيير الصورة (قريباً)', style: TextStyle(fontSize: 12)),
                               style: OutlinedButton.styleFrom(
                                 visualDensity: VisualDensity.compact,
                               ),

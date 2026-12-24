@@ -307,9 +307,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: const Color(0xFFCCFBF1),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'أكثر من 45 طبيب',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryTealDark),
+                child: Text(
+                  '${doctors.length} طبيب متاح',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryTealDark),
                 ),
               ),
             ],

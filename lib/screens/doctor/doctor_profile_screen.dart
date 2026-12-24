@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../constants/app_colors.dart';
 import '../../models/doctor.dart';
@@ -37,10 +38,27 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('تم نسخ رابط ملف الطبيب بنجاح')),
-              );
+            onPressed: () async {
+              final shareText =
+                  '${doctor.name} - ${doctor.title}\n'
+                  '${doctor.clinicName}\n'
+                  'العنوان: ${doctor.address}\n'
+                  'الهاتف: ${doctor.phone}';
+              try {
+                await Clipboard.setData(ClipboardData(text: shareText));
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تم نسخ بيانات ملف الطبيب بنجاح')),
+                );
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('تعذر نسخ بيانات الطبيب'),
+                    backgroundColor: AppColors.dangerRed,
+                  ),
+                );
+              }
             },
           ),
         ],
@@ -103,22 +121,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                           StatusBadge.closedNow(),
                         const SizedBox(width: 8),
                         StatusBadge.verified(),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.star_rounded, color: Colors.amber, size: 20),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${doctor.rating}',
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          ' (${doctor.reviewsCount} تقييم من أهالي أسوان)',
-                          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                        ),
                       ],
                     ),
                   ],

@@ -79,9 +79,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
-                  'تم التحقق من ختم النقابة الفرعية بأسوان وصحة القيد بالجدول العام للأطباء.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
+                Text(
+                  request.syndicateCardImage != null &&
+                          request.syndicateCardImage!.isNotEmpty
+                      ? 'صورة الكارنيه المرفقة: ${request.syndicateCardImage}'
+                      : 'لم يتم إرفاق صورة كارنيه إلكترونية — تتم المراجعة عبر رقم القيد النقابي (${request.syndicateLicenseNumber}).',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.4),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
@@ -91,6 +94,92 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  void _showManageSpecialtiesDialog(BuildContext context, DirectoryRepository repo) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        final specs =
+            context.watch<DirectoryRepository>().specialties.where((s) => s.id != 'all').toList();
+        return AlertDialog(
+          title: const Text('إدارة التخصصات الطبية'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 300,
+            child: specs.isEmpty
+                ? const Center(child: Text('لا توجد تخصصات مسجلة حالياً'))
+                : ListView.separated(
+                    itemCount: specs.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (_, index) {
+                      final spec = specs[index];
+                      return ListTile(
+                        dense: true,
+                        leading: Text(spec.iconEmoji, style: const TextStyle(fontSize: 18)),
+                        title: Text(spec.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        trailing: IconButton(
+                          tooltip: 'حذف التخصص',
+                          icon: const Icon(Icons.delete_outline_rounded, color: AppColors.dangerRed),
+                          onPressed: () async {
+                            final confirmed = await showDialog<bool>(
+                              context: dialogContext,
+                              builder: (confirmCtx) => AlertDialog(
+                                title: const Text('تأكيد حذف التخصص'),
+                                content: Text('هل تريد حذف تخصص "${spec.name}" من الدليل؟'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(confirmCtx, false),
+                                    child: const Text('إلغاء'),
+                                  ),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.dangerRed,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    onPressed: () => Navigator.pop(confirmCtx, true),
+                                    child: const Text('حذف'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirmed != true) return;
+                            final ok = await repo.removeSpecialty(spec.id);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? 'تم حذف تخصص "${spec.name}" بنجاح'
+                                      : (repo.errorMessage ?? 'تعذر حذف التخصص'),
+                                ),
+                                backgroundColor:
+                                    ok ? AppColors.successGreen : AppColors.dangerRed,
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إغلاق'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _showAddSpecialtyDialog(context, repo);
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('إضافة تخصص'),
+            ),
+          ],
         );
       },
     );
@@ -173,7 +262,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           IconButton(
             tooltip: 'إدارة التخصصات الطبية',
             icon: const Icon(Icons.category_outlined),
-            onPressed: () => _showAddSpecialtyDialog(context, repo),
+            onPressed: () => _showManageSpecialtiesDialog(context, repo),
           ),
           IconButton(
             tooltip: 'تسجيل الخروج',

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
+import '../services/directory_repository.dart';
 import 'home/home_screen.dart';
 import 'doctor/doctor_login_screen.dart';
 
@@ -8,6 +10,7 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final approvedCount = context.watch<DirectoryRepository>().approvedDoctorsCount;
     return Scaffold(
       backgroundColor: AppColors.canvas,
       body: SafeArea(
@@ -194,15 +197,19 @@ class SplashScreen extends StatelessWidget {
               // Counter Badge
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: const [
-                  Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.primaryTeal),
-                  SizedBox(width: 6),
-                  Text(
-                    'تم تجهيز 120+ عيادة وطبيب جاهزين للاتصال',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                children: [
+                  const Icon(Icons.check_circle_outline_rounded, size: 18, color: AppColors.primaryTeal),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      approvedCount > 0
+                          ? 'يتوفر $approvedCount طبيب وعيادة جاهزون للاتصال'
+                          : 'دليل الأطباء المعتمدين في أسوان جاهز للتصفح',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
                 ],
