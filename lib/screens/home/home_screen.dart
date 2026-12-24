@@ -118,12 +118,12 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
-              children: const [
-                Icon(Icons.circle, color: AppColors.successGreen, size: 8),
-                SizedBox(width: 4),
+              children: [
+                const Icon(Icons.circle, color: AppColors.successGreen, size: 8),
+                const SizedBox(width: 4),
                 Text(
-                  'محدّث اليوم',
-                  style: TextStyle(color: AppColors.successGreen, fontSize: 11, fontWeight: FontWeight.bold),
+                  '${repo.approvedDoctorsCount} طبيب',
+                  style: const TextStyle(color: AppColors.successGreen, fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ],
             ),

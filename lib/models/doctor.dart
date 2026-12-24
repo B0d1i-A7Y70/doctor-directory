@@ -215,4 +215,70 @@ class Doctor {
       'pending_address_update': pendingAddressUpdate,
     };
   }
+
+  /// Dynamically computes whether the clinic is currently open based on
+  /// vacation mode, working days, and morning/evening working hours.
+  bool get isCurrentlyOpen {
+    if (isVacation || status != DoctorStatus.approved) return false;
+    final now = DateTime.now();
+    if (!_isWorkingDay(now.weekday)) return false;
+
+    final ranges = [
+      _parseHoursRange(workingHoursMorning),
+      _parseHoursRange(workingHoursEvening),
+    ].whereType<(int, int)>().toList();
+
+    if (ranges.isEmpty) return false;
+    final currentMinutes = now.hour * 60 + now.minute;
+    for (final (startMin, endMin) in ranges) {
+      if (currentMinutes >= startMin && currentMinutes <= endMin) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool _isWorkingDay(int weekday) {
+    final days = workingDays.trim();
+    if (days.isEmpty) return true;
+    if (weekday == DateTime.friday &&
+        (days.contains('عدا الجمعة') || !days.contains('الجمعة'))) {
+      return false;
+    }
+    if (days.contains('السبت - الأربعاء') &&
+        (weekday == DateTime.thursday || weekday == DateTime.friday)) {
+      return false;
+    }
+    if (days.contains('الأحد - الخميس') &&
+        (weekday == DateTime.friday || weekday == DateTime.saturday)) {
+      return false;
+    }
+    return true;
+  }
+
+  static (int, int)? _parseHoursRange(String text) {
+    if (text.contains('مغلق') || text.contains('يفتح غداً')) return null;
+    final matches =
+        RegExp(r'(\d{1,2}):(\d{2})\s*(ص|م|صباحاً|مساءً|ظهراً)?')
+            .allMatches(text)
+            .toList();
+    if (matches.length < 2) return null;
+
+    int toMinutes(RegExpMatch m, {String? fallbackPeriod}) {
+      var hour = int.tryParse(m.group(1) ?? '') ?? 0;
+      final minute = int.tryParse(m.group(2) ?? '') ?? 0;
+      final period = m.group(3) ?? fallbackPeriod ?? '';
+      final isPm = period == 'م' || period == 'مساءً' || period == 'ظهراً';
+      final isAm = period == 'ص' || period == 'صباحاً';
+      if (isPm && hour < 12) hour += 12;
+      if (isAm && hour == 12) hour = 0;
+      return hour * 60 + minute;
+    }
+
+    final firstPeriod = matches[0].group(3);
+    final start = toMinutes(matches[0]);
+    final end = toMinutes(matches[1], fallbackPeriod: firstPeriod);
+    if (end <= start) return null;
+    return (start, end);
+  }
 }

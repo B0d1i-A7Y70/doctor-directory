@@ -414,7 +414,23 @@ create policy "Public view doctor photos"
 drop policy if exists "Authenticated upload doctor photos" on storage.objects;
 create policy "Authenticated upload doctor photos"
   on storage.objects for insert
-  with check (bucket_id = 'doctor-photos' and auth.role() = 'authenticated');
+  with check (
+    bucket_id = 'doctor-photos'
+    and auth.role() = 'authenticated'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+drop policy if exists "Owner update doctor photos" on storage.objects;
+create policy "Owner update doctor photos"
+  on storage.objects for update
+  using (
+    bucket_id = 'doctor-photos'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  )
+  with check (
+    bucket_id = 'doctor-photos'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
 
 drop policy if exists "Owner or admin view syndicate cards" on storage.objects;
 create policy "Owner or admin view syndicate cards"
@@ -430,7 +446,23 @@ create policy "Owner or admin view syndicate cards"
 drop policy if exists "Authenticated upload syndicate cards" on storage.objects;
 create policy "Authenticated upload syndicate cards"
   on storage.objects for insert
-  with check (bucket_id = 'syndicate-cards' and auth.role() = 'authenticated');
+  with check (
+    bucket_id = 'syndicate-cards'
+    and auth.role() = 'authenticated'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
+
+drop policy if exists "Owner update syndicate cards" on storage.objects;
+create policy "Owner update syndicate cards"
+  on storage.objects for update
+  using (
+    bucket_id = 'syndicate-cards'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  )
+  with check (
+    bucket_id = 'syndicate-cards'
+    and auth.uid()::text = (storage.foldername(name))[1]
+  );
 
 -- ----------------------------------------------------------------------------
 -- 9. SEED DATA (Specialties, Aswan Areas, 15 Approved Doctors, 5 Pending Requests)

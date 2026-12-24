@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/admin_request.dart';
 import '../models/doctor.dart';
@@ -67,6 +68,8 @@ class DirectoryRepository extends ChangeNotifier {
 
   List<Specialty> get specialties => List.unmodifiable(_specialties);
   List<String> get areas => List.unmodifiable(_areas);
+
+  List<Doctor> get allDoctors => List.unmodifiable(_doctors);
 
   List<Doctor> get approvedDoctors =>
       _doctors.where((d) => d.status == DoctorStatus.approved).toList();
@@ -198,7 +201,7 @@ class DirectoryRepository extends ChangeNotifier {
       final matchesSpecialty = specialty == 'الكل' || doc.specialty == specialty;
       final matchesArea =
           area == 'الكل' || doc.area == area || doc.address.contains(area);
-      final matchesOpen = !onlyOpenNow || (doc.isOpenNow && !doc.isVacation);
+      final matchesOpen = !onlyOpenNow || doc.isCurrentlyOpen;
 
       return matchesQuery && matchesSpecialty && matchesArea && matchesOpen;
     }).toList();
@@ -237,13 +240,15 @@ class DirectoryRepository extends ChangeNotifier {
     required String address,
     required String email,
     required String password,
+    Uint8List? syndicateCardBytes,
+    String? syndicateCardFileName,
   }) async {
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
 
     final newId = 'doc_${DateTime.now().millisecondsSinceEpoch}';
-    final newDoctor = Doctor(
+    var newDoctor = Doctor(
       id: newId,
       name: name,
       title: 'أخصائي $specialty',
@@ -264,7 +269,7 @@ class DirectoryRepository extends ChangeNotifier {
       email: email,
     );
 
-    final request = AdminRequest(
+    var request = AdminRequest(
       id: 'req_${DateTime.now().millisecondsSinceEpoch}',
       doctorId: newId,
       doctorName: name,
@@ -295,6 +300,34 @@ class DirectoryRepository extends ChangeNotifier {
           _isSubmitting = false;
           notifyListeners();
           return false;
+        }
+
+        if (syndicateCardBytes != null &&
+            syndicateCardFileName != null &&
+            _dataService.currentUser != null) {
+          final cardPath = await _dataService.uploadSyndicateCard(
+            bytes: syndicateCardBytes,
+            fileName: syndicateCardFileName,
+          );
+          newDoctor = newDoctor.copyWith(syndicateCardImage: cardPath);
+          request = AdminRequest(
+            id: request.id,
+            doctorId: request.doctorId,
+            doctorName: request.doctorName,
+            specialty: request.specialty,
+            clinicName: request.clinicName,
+            address: request.address,
+            phone: request.phone,
+            whatsapp: request.whatsapp,
+            email: request.email,
+            syndicateLicenseNumber: request.syndicateLicenseNumber,
+            syndicateCardImage: cardPath,
+            workingHours: request.workingHours,
+            type: request.type,
+            status: request.status,
+            submissionDate: request.submissionDate,
+            timeAgo: request.timeAgo,
+          );
         }
 
         await _dataService.submitDoctorRegistration(
@@ -429,13 +462,78 @@ class DirectoryRepository extends ChangeNotifier {
     }
   }
 
+  Future<String?> uploadDoctorPhoto({
+    required String doctorId,
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final url = await _dataService.uploadDoctorPhoto(
+        doctorId: doctorId,
+        bytes: bytes,
+        fileName: fileName,
+      );
+      final idx = _doctors.indexWhere((d) => d.id == doctorId);
+      if (idx != -1) {
+        _doctors[idx].photoUrl = url;
+      }
+      _isSubmitting = false;
+      notifyListeners();
+      return url;
+    } catch (e) {
+      _errorMessage = 'تعذر رفع الصورة الشخصية. تأكد من الاتصال وصلاحيات الحساب.';
+      _isSubmitting = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<String?> uploadSyndicateCard({
+    required String doctorId,
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final path = await _dataService.uploadSyndicateCard(
+        doctorId: doctorId,
+        bytes: bytes,
+        fileName: fileName,
+      );
+      final idx = _doctors.indexWhere((d) => d.id == doctorId);
+      if (idx != -1) {
+        _doctors[idx].syndicateCardImage = path;
+      }
+      _isSubmitting = false;
+      notifyListeners();
+      return path;
+    } catch (e) {
+      _errorMessage = 'تعذر رفع صورة كارنيه النقابة. تأكد من الاتصال وصلاحيات الحساب.';
+      _isSubmitting = false;
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<String?> getSyndicateCardSignedUrl(String pathOrUrl) =>
+      _dataService.getSyndicateCardSignedUrl(pathOrUrl);
+
   Future<bool> toggleDoctorVacation(String doctorId) async {
     final index = _doctors.indexWhere((d) => d.id == doctorId);
     if (index == -1) return false;
 
     final doc = _doctors[index];
     final nextVacation = !doc.isVacation;
-    final nextOpenNow = nextVacation ? false : _computeIsOpenNow(doc);
+    final nextOpenNow = nextVacation
+        ? false
+        : doc.copyWith(isVacation: false).isCurrentlyOpen;
     try {
       if (_dataService.isAvailable) {
         await _dataService.toggleDoctorVacation(
@@ -453,55 +551,6 @@ class DirectoryRepository extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-  }
-
-  /// Recalculates whether the clinic is currently open based on working days
-  /// and Arabic morning/evening working hour ranges when returning from vacation.
-  bool _computeIsOpenNow(Doctor doc) {
-    final now = DateTime.now();
-    if (now.weekday == DateTime.friday &&
-        (doc.workingDays.contains('عدا الجمعة') ||
-            !doc.workingDays.contains('الجمعة'))) {
-      return false;
-    }
-
-    final ranges = [
-      _parseHoursRange(doc.workingHoursMorning),
-      _parseHoursRange(doc.workingHoursEvening),
-    ].whereType<(int, int)>().toList();
-
-    if (ranges.isEmpty) return true;
-    final currentMinutes = now.hour * 60 + now.minute;
-    for (final (startMin, endMin) in ranges) {
-      if (currentMinutes >= startMin && currentMinutes <= endMin) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  (int, int)? _parseHoursRange(String text) {
-    if (text.contains('مغلق')) return null;
-    final matches =
-        RegExp(r'(\d{1,2}):(\d{2})\s*(ص|م|صباحاً|مساءً|ظهراً)?').allMatches(text).toList();
-    if (matches.length < 2) return null;
-
-    int toMinutes(RegExpMatch m, {String? fallbackPeriod}) {
-      var hour = int.tryParse(m.group(1) ?? '') ?? 0;
-      final minute = int.tryParse(m.group(2) ?? '') ?? 0;
-      final period = m.group(3) ?? fallbackPeriod ?? '';
-      final isPm = period == 'م' || period == 'مساءً' || period == 'ظهراً';
-      final isAm = period == 'ص' || period == 'صباحاً';
-      if (isPm && hour < 12) hour += 12;
-      if (isAm && hour == 12) hour = 0;
-      return hour * 60 + minute;
-    }
-
-    final firstPeriod = matches[0].group(3);
-    final start = toMinutes(matches[0]);
-    final end = toMinutes(matches[1], fallbackPeriod: firstPeriod);
-    if (end <= start) return null;
-    return (start, end);
   }
 
   Future<bool> requestSensitiveUpdate(String doctorId, String newDetails) async {

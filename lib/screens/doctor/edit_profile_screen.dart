@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../constants/app_colors.dart';
 import '../../models/doctor.dart';
@@ -15,6 +16,11 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _picker = ImagePicker();
+  late String _photoUrl;
+  String? _syndicateCardPath;
+  bool _isUploadingPhoto = false;
+  bool _isUploadingCard = false;
   late TextEditingController _phoneController;
   late TextEditingController _whatsappController;
   late TextEditingController _landlineController;
@@ -25,6 +31,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _photoUrl = widget.doctor.photoUrl;
+    _syndicateCardPath = widget.doctor.syndicateCardImage;
     _phoneController = TextEditingController(text: widget.doctor.phone);
     _whatsappController = TextEditingController(text: widget.doctor.whatsapp);
     _landlineController = TextEditingController(text: widget.doctor.landline ?? '');
@@ -42,6 +50,74 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _morningHoursController.dispose();
     _eveningHoursController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAndUploadPhoto() async {
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1024,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() => _isUploadingPhoto = true);
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    final repo = context.read<DirectoryRepository>();
+    final url = await repo.uploadDoctorPhoto(
+      doctorId: widget.doctor.id,
+      bytes: bytes,
+      fileName: picked.name,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isUploadingPhoto = false;
+      if (url != null) _photoUrl = url;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          url != null
+              ? 'تم رفع وحفظ الصورة الشخصية بنجاح'
+              : (repo.errorMessage ?? 'تعذر رفع الصورة'),
+        ),
+        backgroundColor: url != null ? AppColors.successGreen : AppColors.dangerRed,
+      ),
+    );
+  }
+
+  Future<void> _pickAndUploadSyndicateCard() async {
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1400,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+
+    setState(() => _isUploadingCard = true);
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    final repo = context.read<DirectoryRepository>();
+    final path = await repo.uploadSyndicateCard(
+      doctorId: widget.doctor.id,
+      bytes: bytes,
+      fileName: picked.name,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isUploadingCard = false;
+      if (path != null) _syndicateCardPath = path;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          path != null
+              ? 'تم رفع صورة كارنيه النقابة وحفظها بنجاح'
+              : (repo.errorMessage ?? 'تعذر رفع صورة الكارنيه'),
+        ),
+        backgroundColor: path != null ? AppColors.successGreen : AppColors.dangerRed,
+      ),
+    );
   }
 
   Future<void> _saveChanges() async {
@@ -188,7 +264,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     SizedBox(height: 6),
                     Text(
-                      '• البيانات المهنية موثقة بنقابة أطباء أسوان 2024',
+                      '• البيانات المهنية موثقة بنقابة أطباء أسوان',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primaryTeal),
                     ),
                   ],
@@ -206,7 +282,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         children: [
                           CircleAvatar(
                             radius: 36,
-                            backgroundImage: NetworkImage(widget.doctor.photoUrl),
+                            backgroundImage: NetworkImage(_photoUrl),
                             onBackgroundImageError: (e, s) {},
                           ),
                           Positioned(
@@ -231,7 +307,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(widget.doctor.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                Flexible(
+                                  child: Text(
+                                    widget.doctor.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  ),
+                                ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(
@@ -248,21 +330,54 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.3),
                             ),
                             const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'رفع الصور غير مفعّل في هذا الإصدار؛ سيتم إتاحته عبر Supabase Storage لاحقاً.',
-                                    ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: _isUploadingPhoto ? null : _pickAndUploadPhoto,
+                                  icon: _isUploadingPhoto
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        )
+                                      : const Icon(Icons.photo_library_outlined, size: 16),
+                                  label: Text(
+                                    _isUploadingPhoto ? 'جاري الرفع...' : 'تغيير الصورة',
+                                    style: const TextStyle(fontSize: 12),
                                   ),
-                                );
-                              },
-                              icon: const Icon(Icons.photo_library_outlined, size: 16),
-                              label: const Text('تغيير الصورة (قريباً)', style: TextStyle(fontSize: 12)),
-                              style: OutlinedButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              ),
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _isUploadingCard ? null : _pickAndUploadSyndicateCard,
+                                  icon: _isUploadingCard
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        )
+                                      : Icon(
+                                          _syndicateCardPath != null && _syndicateCardPath!.isNotEmpty
+                                              ? Icons.verified_outlined
+                                              : Icons.badge_outlined,
+                                          size: 16,
+                                        ),
+                                  label: Text(
+                                    _isUploadingCard
+                                        ? 'جاري الرفع...'
+                                        : (_syndicateCardPath != null && _syndicateCardPath!.isNotEmpty
+                                            ? 'تحديث كارنيه النقابة'
+                                            : 'رفع كارنيه النقابة'),
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

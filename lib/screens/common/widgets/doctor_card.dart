@@ -74,7 +74,7 @@ class DoctorCard extends StatelessWidget {
                           width: 12,
                           height: 12,
                           decoration: BoxDecoration(
-                            color: doctor.isOpenNow ? AppColors.successGreen : Colors.grey,
+                            color: doctor.isCurrentlyOpen ? AppColors.successGreen : Colors.grey,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                           ),
@@ -102,7 +102,7 @@ class DoctorCard extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (doctor.isOpenNow)
+                            if (doctor.isCurrentlyOpen)
                               StatusBadge.openNow()
                             else
                               StatusBadge.closedNow(),

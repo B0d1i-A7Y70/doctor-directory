@@ -56,27 +56,54 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.borderLight),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.badge_outlined, size: 54, color: AppColors.primaryTeal),
-                      const SizedBox(height: 8),
-                      Text(
-                        request.doctorName,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'ترخيص نقابة الأطباء: ${request.syndicateLicenseNumber}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'ساري حتى ديسمبر 2026',
-                        style: TextStyle(fontSize: 11, color: AppColors.successGreen, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
+                  child: request.syndicateCardImage != null &&
+                          request.syndicateCardImage!.isNotEmpty
+                      ? FutureBuilder<String?>(
+                          future: context
+                              .read<DirectoryRepository>()
+                              .getSyndicateCardSignedUrl(request.syndicateCardImage!),
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState == ConnectionState.waiting) {
+                              return const Center(
+                                child: CircularProgressIndicator(color: AppColors.primaryTeal),
+                              );
+                            }
+                            final url = snapshot.data;
+                            if (url == null || url.isEmpty) {
+                              return const Center(
+                                child: Text('تعذر تحميل صورة كارنيه النقابة'),
+                              );
+                            }
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(13),
+                              child: Image.network(
+                                url,
+                                fit: BoxFit.cover,
+                                width: double.infinity,
+                                height: 180,
+                                errorBuilder: (_, _, _) => const Center(
+                                  child: Text('تعذر عرض صورة كارنيه النقابة'),
+                                ),
+                              ),
+                            );
+                          },
+                        )
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.badge_outlined, size: 54, color: AppColors.primaryTeal),
+                            const SizedBox(height: 8),
+                            Text(
+                              request.doctorName,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'ترخيص نقابة الأطباء: ${request.syndicateLicenseNumber}',
+                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
                 ),
                 const SizedBox(height: 14),
                 Text(
@@ -125,11 +152,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           tooltip: 'حذف التخصص',
                           icon: const Icon(Icons.delete_outline_rounded, color: AppColors.dangerRed),
                           onPressed: () async {
+                            final affectedDoctors = repo.allDoctors
+                                .where((d) => d.specialty == spec.name)
+                                .toList();
+                            final warningText = affectedDoctors.isEmpty
+                                ? 'هل تريد حذف تخصص "${spec.name}" من الدليل؟'
+                                : 'تحذير: يوجد ${affectedDoctors.length} طبيب مرتبط بهذا التخصص (${affectedDoctors.take(3).map((d) => d.name).join('، ')}${affectedDoctors.length > 3 ? ' ...' : ''}).\n\nسيتم فك ارتباطهم بالتخصص عند الحذف. هل تريد المتابعة؟';
+
                             final confirmed = await showDialog<bool>(
                               context: dialogContext,
                               builder: (confirmCtx) => AlertDialog(
                                 title: const Text('تأكيد حذف التخصص'),
-                                content: Text('هل تريد حذف تخصص "${spec.name}" من الدليل؟'),
+                                content: Text(warningText),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.pop(confirmCtx, false),

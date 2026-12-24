@@ -115,7 +115,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (doctor.isOpenNow)
+                        if (doctor.isCurrentlyOpen)
                           StatusBadge.openNow()
                         else
                           StatusBadge.closedNow(),

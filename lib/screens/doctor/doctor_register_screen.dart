@@ -1,4 +1,6 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../constants/app_colors.dart';
 import '../../services/directory_repository.dart';
@@ -18,8 +20,11 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
   final _addressController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _picker = ImagePicker();
   String _selectedSpecialty = 'أطفال';
   bool _obscurePassword = true;
+  Uint8List? _syndicateCardBytes;
+  String? _syndicateCardFileName;
 
   @override
   void dispose() {
@@ -30,6 +35,21 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickSyndicateCard() async {
+    final picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1400,
+      imageQuality: 85,
+    );
+    if (picked == null || !mounted) return;
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _syndicateCardBytes = bytes;
+      _syndicateCardFileName = picked.name;
+    });
   }
 
   Future<void> _handleSubmit() async {
@@ -45,6 +65,8 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
       address: _addressController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
+      syndicateCardBytes: _syndicateCardBytes,
+      syndicateCardFileName: _syndicateCardFileName,
     );
 
     if (!mounted) return;
@@ -280,6 +302,29 @@ class _DoctorRegisterScreenState extends State<DoctorRegisterScreen> {
                           SizedBox(width: 4),
                           Text('يحتوي على أرقام', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFieldLabel('صورة كارنيه النقابة (اختياري)'),
+                      OutlinedButton.icon(
+                        onPressed: _pickSyndicateCard,
+                        icon: Icon(
+                          _syndicateCardFileName != null
+                              ? Icons.check_circle_outline_rounded
+                              : Icons.badge_outlined,
+                          size: 18,
+                          color: _syndicateCardFileName != null
+                              ? AppColors.successGreen
+                              : AppColors.primaryTeal,
+                        ),
+                        label: Text(
+                          _syndicateCardFileName != null
+                              ? 'تم اختيار: $_syndicateCardFileName'
+                              : 'اختيار صورة كارنيه النقابة',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 46),
+                        ),
                       ),
                     ],
                   ),

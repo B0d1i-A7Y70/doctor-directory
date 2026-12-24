@@ -143,7 +143,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     doctor.status == DoctorStatus.approved
-                        ? 'الحساب معتمد ومفعل رسمياً (توثيق 2024)'
+                        ? 'الحساب معتمد ومفعل رسمياً'
                         : 'الحساب قيد المراجعة والتدقيق',
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5),
                   ),
@@ -194,7 +194,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                 Icon(Icons.trending_up_rounded, color: AppColors.primaryTeal, size: 20),
                 SizedBox(width: 6),
                 Text(
-                  'تفاعل المرضى مع العيادة (خلال هذا الشهر)',
+                  'إجمالي تفاعل المرضى مع العيادة',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5),
                 ),
               ],
@@ -401,7 +401,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                         Text('إشعار التدقيق النقابي', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.secondaryBlue)),
                         SizedBox(height: 2),
                         Text(
-                          'بيانات القيد والتخصص مطابقة رسمياً لسجلات نقابة أطباء أسوان لعام 2024. تظهر شارة الثقة الطبية تلقائياً في نتائج بحث المرضى لتعزيز الموثوقية.',
+                          'بيانات القيد والتخصص مطابقة رسمياً لسجلات نقابة أطباء أسوان. تظهر شارة الثقة الطبية تلقائياً في نتائج بحث المرضى لتعزيز الموثوقية.',
                           style: TextStyle(fontSize: 11, color: AppColors.textSecondary, height: 1.3),
                         ),
                       ],

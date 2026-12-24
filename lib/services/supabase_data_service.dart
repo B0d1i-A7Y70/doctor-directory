@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/admin_request.dart';
@@ -199,6 +200,112 @@ class SupabaseDataService {
         .maybeSingle();
     if (updated == null) {
       throw StateError('تعذر تحديث حالة الإجازة (لا توجد صلاحية أو السجل غير موجود).');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // STORAGE (Doctor photos & Syndicate license cards)
+  // ---------------------------------------------------------------------------
+  Future<String> uploadDoctorPhoto({
+    required String doctorId,
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    final client = _requireClient();
+    final userId = currentUser?.id;
+    if (userId == null) {
+      throw StateError('يجب تسجيل الدخول أولاً لرفع الصورة.');
+    }
+    final ext = _extractExtension(fileName);
+    final path = '$userId/profile_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+    await client.storage.from('doctor-photos').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            upsert: true,
+            contentType: _mimeFromExt(ext),
+          ),
+        );
+
+    final publicUrl = client.storage.from('doctor-photos').getPublicUrl(path);
+    final updated = await client
+        .from('doctors')
+        .update({'photo_url': publicUrl})
+        .eq('id', doctorId)
+        .select('id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError('تعذر حفظ رابط الصورة في ملف الطبيب.');
+    }
+    return publicUrl;
+  }
+
+  Future<String> uploadSyndicateCard({
+    required Uint8List bytes,
+    required String fileName,
+    String? doctorId,
+  }) async {
+    final client = _requireClient();
+    final userId = currentUser?.id;
+    if (userId == null) {
+      throw StateError('يجب تسجيل الدخول أولاً لرفع كارنيه النقابة.');
+    }
+    final ext = _extractExtension(fileName);
+    final path = '$userId/syndicate_${DateTime.now().millisecondsSinceEpoch}.$ext';
+
+    await client.storage.from('syndicate-cards').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            upsert: true,
+            contentType: _mimeFromExt(ext),
+          ),
+        );
+
+    if (doctorId != null) {
+      final updated = await client
+          .from('doctors')
+          .update({'syndicate_card_image': path})
+          .eq('id', doctorId)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        throw StateError('تعذر حفظ صورة الكارنيه في ملف الطبيب.');
+      }
+    }
+    return path;
+  }
+
+  Future<String?> getSyndicateCardSignedUrl(String pathOrUrl) async {
+    if (pathOrUrl.isEmpty) return null;
+    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
+      return pathOrUrl;
+    }
+    final client = _requireClient();
+    return client.storage
+        .from('syndicate-cards')
+        .createSignedUrl(pathOrUrl, 3600);
+  }
+
+  String _extractExtension(String fileName) {
+    final parts = fileName.split('.');
+    if (parts.length < 2) return 'jpg';
+    final ext = parts.last.toLowerCase();
+    if (ext == 'png' || ext == 'jpg' || ext == 'jpeg' || ext == 'webp') {
+      return ext;
+    }
+    return 'jpg';
+  }
+
+  String _mimeFromExt(String ext) {
+    switch (ext) {
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      default:
+        return 'image/jpeg';
     }
   }
 

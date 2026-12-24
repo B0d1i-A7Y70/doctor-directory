@@ -323,7 +323,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                             ),
                           ),
-                          if (doctor.isOpenNow)
+                          if (doctor.isCurrentlyOpen)
                             StatusBadge.openNow()
                           else
                             StatusBadge.closedNow(),
