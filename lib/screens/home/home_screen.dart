@@ -296,9 +296,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'أطباء أسوان المتاحون',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              const Flexible(
+                child: Text(
+                  'أطباء أسوان المتاحون',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                ),
               ),
               const Spacer(),
               Container(

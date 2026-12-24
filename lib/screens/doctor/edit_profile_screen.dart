@@ -395,14 +395,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: const [
-                          Icon(Icons.lock_outline_rounded, color: AppColors.textPrimary, size: 20),
-                          SizedBox(width: 8),
-                          Text('البيانات الرسمية المقفلة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                          Spacer(),
-                          Text('غير قابلة للتعديل المباشر', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
-                        ],
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: const [
+                                Icon(Icons.lock_outline_rounded, color: AppColors.textPrimary, size: 20),
+                                SizedBox(width: 8),
+                                Text('البيانات الرسمية المقفلة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                              ],
+                            ),
+                            const Text('غير قابلة للتعديل المباشر', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                          ],
+                        ),
                       ),
                       const Divider(height: 20),
 
@@ -442,7 +453,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         children: const [
                           Icon(Icons.edit_road_rounded, color: AppColors.primaryTeal, size: 20),
                           SizedBox(width: 8),
-                          Text('بيانات التواصل والتواجد', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          Flexible(
+                            child: Text(
+                              'بيانات التواصل والتواجد',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                          ),
                           Spacer(),
                           Text('تعديل فوري', style: TextStyle(fontSize: 11, color: AppColors.successGreen, fontWeight: FontWeight.bold)),
                         ],
@@ -609,18 +626,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
-              Row(
-                children: const [
-                  Icon(Icons.lock_rounded, size: 13, color: AppColors.warningAmber),
-                  SizedBox(width: 4),
-                  Text('يتطلب موافقة الإدارة', style: TextStyle(fontSize: 10.5, color: AppColors.warningAmber, fontWeight: FontWeight.bold)),
-                ],
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(Icons.lock_rounded, size: 13, color: AppColors.warningAmber),
+                    SizedBox(width: 4),
+                    Text('يتطلب موافقة الإدارة', style: TextStyle(fontSize: 10.5, color: AppColors.warningAmber, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           Text(

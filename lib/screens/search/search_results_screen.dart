@@ -367,8 +367,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                     children: [
                       const Icon(Icons.access_time_rounded, size: 14, color: AppColors.textSecondary),
                       const SizedBox(width: 6),
-                      Text('اليوم: ${doctor.workingHoursEvening}', style: const TextStyle(fontSize: 12)),
-                      const Spacer(),
+                      Expanded(
+                        child: Text(
+                          'اليوم: ${doctor.workingHoursEvening}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       const Text('مستعد للاستقبال', style: TextStyle(fontSize: 11, color: AppColors.successGreen, fontWeight: FontWeight.bold)),
                     ],
                   ),
